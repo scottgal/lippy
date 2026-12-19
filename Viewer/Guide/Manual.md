@@ -1,0 +1,129 @@
+# Read My Lips
+
+## Get started
+
+Choose Open video and pick a local recording you have permission to analyse. For a first try, look for one person facing the camera, with their eyes, nose and lips in view.
+
+![Player header with Samples, Open video, Experiments and the question mark](header.png)
+
+### Try a sample
+
+Select Samples, choose NASA · Roman telescope and pick clip 000. Select Open sample. The face labels come from a few frames and can miss a change of shot.
+
+![Sample picker set to NASA Roman telescope, clip 000](library.png)
+
+### Press Play
+
+You’ll see silent video with a suggested reading. The first few seconds may take a moment to prepare. Pause to inspect a frame, or drag the blue dot to a different point and press Play again.
+
+![Play button, position slider and elapsed and total time](controls.png)
+
+The player works locally. It uses mouth movements alone, even if your file has sound. Treat every reading as a guess. Check the source before quoting anyone.
+
+Open this guide with ? or F1. Done or Escape returns to your clip. Playback stays paused.
+
+## Read the colours
+
+The player compares three slightly different views of the mouth. Green means all three agree and the model gave strong scores to the parts of that word. Amber means weaker evidence. Even a green word can be wrong.
+
+![Evidence key with Show guesses and Face mesh](key.png)
+
+### What does … mean?
+
+When neither of the other views supports a word, the player replaces it with an ellipsis. A single ellipsis can hide several words.
+
+![A caption with two gaps around getting down](reading.png)
+
+Choose Show guesses to see the original suggestions in amber. Hide guesses puts the gaps back.
+
+![The same reading with the two guesses revealed](guesses.png)
+
+In this example the speaker’s reference caption includes “send it down to Florida”. The reader missed “Florida” and repeated “for”. Revealing a guess gives you more to inspect, without making it more reliable.
+
+## Face mesh
+
+Choose Face mesh to trace visible faces. The blue-green lines follow facial landmarks. The coral outlines follow the inner and outer lips.
+
+![Close-up of a face with the mesh and lip contours on the NASA sample](mesh.png)
+
+### Inspect the fit
+
+Pause and drag the position slider to inspect the fit. Choose Hide mesh for the original image. The lines appear on a temporary silent copy. They never enter the lip reader.
+
+Several faces can have outlines at once. The lines alone cannot tell you who is speaking. If the outline jumps between faces, try isolating one speaker in Experiments.
+
+## Set up a trial
+
+Open a clip, then choose Experiments. Pause on a clear frame and click the speaker’s face. Adjust Zoom to keep the whole face inside the box. Leave Zoom at 1× for the full picture.
+
+![Speaker, time range and video settings before preparing a clip](setup.png)
+
+### Start with the original
+
+Choose From and To for a section up to 30 seconds long. Start with Native and None. Select Prepare clip to lock the settings. New trial reopens them.
+
+### Change one setting
+
+For a fair comparison, keep the same time range and crop. Crop width measures the entire selected picture. The mouth may occupy only a small part of it.
+
+Try Freeze video or No evidence under Control to see whether the reader offers unsupported words.
+
+## Compare readings
+
+After Prepare clip, choose Read lips for a single reading. Select Source, Degraded or Restored to inspect the available versions.
+
+![Prepared trial with the visual reading options](tools.png)
+
+### Inspect disagreements
+
+Compare silent crops shows disagreements. Select a disputed word to inspect nearby frames. Read bicubic mouth crops tests another way of resizing the mouth.
+
+### Optional review
+
+Review silent crops with Gemma needs the local model and Ollama. It considers the mouth images and the listed visual alternatives. It can still choose the wrong word.
+
+Choose Back to player to return to silent playback. You can reopen Experiments to continue the same trial while the clip stays open.
+
+## Check a prediction
+
+Select a reading to copy it into the prediction box. Edit it if needed. Choose Commit prediction to lock it, or clear the box and choose Commit abstention if you can’t tell.
+
+![Selected visual prediction, editable text and commit button](prediction.png)
+
+Choose Reveal reference. A complete sample with a reference uses its saved caption. For your own clip or a shorter selection, choose a UTF-8 text file containing only the words in that section.
+
+![Reference caption with word and character error rates](score.png)
+
+WER counts word errors. CER counts character errors. Lower is better. Missing, extra and substituted words all count. Check the timing and wording of the reference before drawing conclusions.
+
+Choose Benchmarks for saved comparisons. New trial starts another attempt.
+
+## Compare voices
+
+Audio is optional and separate. In Experiments, choose a recording with sound, such as studio-pair in the sample list. Select Enable separate audio comparison before Prepare clip. The public speech excerpts in the library are silent.
+
+Choose Find speakers to estimate voice intervals. Match voices to faces estimates which face goes with a voice. The labels apply only to this trial.
+
+![Voice intervals and controls for transcribing or selecting a turn](turns.png)
+
+Select a coloured interval to inspect it. Transcribe turns uses Whisper on the audio and enables Save SRT. New trial from turn sets the time range for a fresh experiment. Check the face crop before preparing it.
+
+Neither the voices nor the Whisper transcript feed the silent reader.
+
+## Troubleshooting
+
+### No clear reading
+
+Try a closer, brighter shot of a single face. A profile, microphone, mask, cutaway or several moving mouths can leave too little evidence. A missing caption does not prove silence.
+
+### Playback pauses
+
+The app reads ahead in 12-second sections. The next section may need time to finish. Hide mesh to skip drawing the extra video layer.
+
+### A video will not open
+
+Try the Roman telescope sample first. If that works, try a local MP4 with a known duration. If all videos fail, check that FFmpeg, ffprobe and VLC are installed.
+
+### Models or samples are missing
+
+Keep the Mac app inside its ReadMyLips project folder. The viewer uses the local Python environment, models and samples there. The project README has the setup steps. The visual model is for non-commercial research.

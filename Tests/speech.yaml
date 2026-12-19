@@ -1,0 +1,42 @@
+name: studio
+default_delay: 350
+actions:
+  - type: Wait
+    value: "900"
+  - type: Click
+    target: "name=Experiment"
+  - type: Wait
+    value: "1100"
+  - type: Screenshot
+    value: select
+  - type: Click
+    target: "name=CompareAudio"
+  - type: Click
+    target: "name=Build"
+  - type: Wait
+    value: "1500"
+  - type: Screenshot
+    value: prepared
+  - type: Click
+    target: "name=Listen"
+  - type: Wait
+    value: "8000"
+  - type: Expect
+    target: "name=WhisperReading"
+    matcher: IsVisible
+  - type: Screenshot
+    value: whisper
+  - type: TypeText
+    target: "name=Guess"
+    value: "I bought a new coat"
+  - type: Click
+    target: "name=Commit"
+  - type: Screenshot
+    value: committed
+  - type: Expect
+    target: "name=Reveal"
+    matcher: IsEnabled
+  - type: Click
+    target: "name=Reveal"
+  - type: Screenshot
+    value: scored

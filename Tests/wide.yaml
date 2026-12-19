@@ -1,0 +1,19 @@
+name: wide
+default_delay: 350
+actions:
+  - type: Wait
+    value: "1400"
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+    timeout: 60000
+  - type: Wait
+    value: "1600"
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "800"
+  - type: Screenshot
+    value: wide

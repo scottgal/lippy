@@ -1,0 +1,115 @@
+name: manual
+default_delay: 300
+actions:
+  - type: Screenshot
+    value: home
+  - type: Screenshot
+    target: Empty
+    padding: 24
+    value: start
+  - type: Click
+    target: "name=Sample"
+  - type: Screenshot
+    target: Library
+    padding: 4
+    value: library
+  - type: Click
+    target: "name=LoadSample"
+  - type: Wait
+    value: "1200"
+  - type: Screenshot
+    target: Header
+    padding: 6
+    value: header
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+    timeout: 45000
+  - type: Wait
+    value: "7180"
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "850"
+  - type: Screenshot
+    value: player
+  - type: Screenshot
+    target: Transport
+    padding: 6
+    value: controls
+  - type: Screenshot
+    target: Legend
+    padding: 8
+    value: key
+  - type: Screenshot
+    target: Subtitle
+    padding: 10
+    value: reading
+  - type: Click
+    target: "name=Details"
+  - type: Screenshot
+    target: Subtitle
+    padding: 10
+    value: guesses
+  - type: Click
+    target: "name=Mesh"
+  - type: Wait
+    value: "7500"
+  - type: Screenshot
+    value: overlay
+  - type: Screenshot
+    x: 438
+    y: 130
+    x2: 752
+    y2: 430
+    value: mesh
+  - type: Click
+    target: "name=Experiment"
+  - type: Wait
+    value: "700"
+  - type: Screenshot
+    value: before
+  - type: Screenshot
+    target: Setup
+    padding: 7
+    value: setup
+  - type: Click
+    target: "name=Build"
+  - type: Expect
+    target: "name=Prepared"
+    matcher: IsVisible
+    timeout: 15000
+  - type: Wait
+    value: "700"
+  - type: Screenshot
+    target: Prepared
+    padding: 7
+    value: tools
+  - type: Click
+    target: "name=Visual"
+  - type: Expect
+    target: "name=VisualReading"
+    matcher: IsVisible
+    timeout: 30000
+  - type: Click
+    target: "name=VisualReading"
+  - type: Wait
+    value: "350"
+  - type: Screenshot
+    target: ReadingBox
+    value: prediction
+  - type: Click
+    target: "name=Commit"
+  - type: Click
+    target: "name=Reveal"
+  - type: Expect
+    target: "name=Score"
+    matcher: IsVisible
+  - type: Screenshot
+    target: Score
+    padding: 7
+    value: score
+  - type: Screenshot
+    value: after

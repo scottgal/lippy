@@ -1,0 +1,48 @@
+name: visual-review
+default_delay: 350
+actions:
+  - type: Wait
+    value: "900"
+  - type: Click
+    target: "name=Experiment"
+  - type: Wait
+    value: "1200"
+  - type: Click
+    target: "name=Build"
+  - type: Expect
+    target: "name=Visual"
+    matcher: IsEnabled
+    timeout: 15000
+  - type: Click
+    target: "name=ContextReview"
+  - type: Expect
+    target: "name=ReviewReading"
+    matcher: IsVisible
+    timeout: 90000
+  - type: Expect
+    target: "name=VisualReading"
+    matcher: IsVisible
+    timeout: 30000
+  - type: Click
+    target: "name=Cubic"
+  - type: Expect
+    target: "name=BicubicReading"
+    matcher: IsVisible
+    timeout: 30000
+  - type: Click
+    target: "name=VisualReading"
+  - type: Wait
+    value: "350"
+  - type: Screenshot
+    value: silent
+  - type: Click
+    target: "name=Commit"
+  - type: Click
+    target: "name=Reveal"
+  - type: Wait
+    value: "400"
+  - type: Expect
+    target: "name=Score"
+    matcher: IsVisible
+  - type: Screenshot
+    value: result

@@ -1,0 +1,37 @@
+name: guide-return
+default_delay: 300
+actions:
+  - type: Wait
+    value: "1300"
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+    timeout: 45000
+  - type: Wait
+    value: "1000"
+  - type: Click
+    target: "name=Help"
+  - type: Expect
+    target: "name=GuidePage"
+    matcher: IsVisible
+  - type: Click
+    target: "name=Topic2"
+  - type: Click
+    target: "name=CloseGuide"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+  - type: Screenshot
+    value: returned
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "1200"
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "700"
+  - type: Screenshot
+    value: resumed

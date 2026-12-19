@@ -1,0 +1,29 @@
+name: player
+default_delay: 250
+actions:
+  - type: Screenshot
+    value: welcome
+  - type: Click
+    target: "name=Sample"
+  - type: Screenshot
+    value: library
+  - type: Click
+    target: "name=LoadSample"
+  - type: Wait
+    value: "1200"
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+    timeout: 45000
+  - type: Wait
+    value: "2400"
+  - type: Screenshot
+    value: playing
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "750"
+  - type: Screenshot
+    value: paused

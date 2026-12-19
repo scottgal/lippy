@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Benchmark/Benchmark.csproj" />
+  <Project Path="Runner/Runner.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+  <Project Path="Viewer/Viewer.csproj" />
+</Solution>

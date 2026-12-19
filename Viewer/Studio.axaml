@@ -1,0 +1,188 @@
+<Window xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Class="ReadMyLips.Studio" Title="Read My Lips" Background="#101116" Width="1190" Height="820" MinWidth="970" MinHeight="690">
+ <Window.Styles>
+  <Style Selector="TextBlock"><Setter Property="Foreground" Value="#F4F3FA"/></Style>
+  <Style Selector="TextBlock.note"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#ADAFC2"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="LetterSpacing" Value="1.5"/><Setter Property="Foreground" Value="#BDABFF"/></Style>
+  <Style Selector="Button"><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="14,10"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Cursor" Value="Hand"/></Style>
+  <Style Selector="Button.primary"><Setter Property="Background" Value="#C3AAFF"/><Setter Property="Foreground" Value="#170F25"/><Setter Property="FontWeight" Value="Bold"/></Style>
+  <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="CornerRadius" Value="7"/></Style>
+ </Window.Styles>
+ <Grid>
+ <Grid x:Name="StudioPage" Margin="24,18" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+  <Grid x:Name="Header" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+   <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+    <Path Data="M 0,12 Q 10,0 18,6 Q 26,0 36,12 Q 18,34 0,12 M 0,12 Q 18,15 36,12" Stroke="#C3AAFF" StrokeThickness="2.3" VerticalAlignment="Center"/>
+    <TextBlock Margin="8,0" Text="Read My Lips" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+   </StackPanel>
+   <Button Grid.Column="6" x:Name="Help" VerticalContentAlignment="Center" Content="?" FontSize="17" FontWeight="SemiBold" Padding="0" Width="32" Height="32" VerticalAlignment="Center" CornerRadius="16" AutomationProperties.Name="User guide" ToolTip.Tip="User guide (F1)"/>
+   <Button Grid.Column="5" x:Name="Experiment" Background="Transparent" Foreground="#BCBDD0" Content="Experiments"/>
+   <Button Grid.Column="3" x:Name="Sample" Content="Samples" Background="Transparent"/>
+   <Button Grid.Column="1" x:Name="Compare" Content="Benchmarks" HorizontalAlignment="Left"/>
+   <Button Grid.Column="2" x:Name="Reset" Content="New trial" IsEnabled="False"/>
+   <ComboBox Grid.Column="3" x:Name="Samples" PlaceholderText="Sample clips" Width="160" VerticalAlignment="Center"/>
+   <Button Grid.Column="4" x:Name="Open" Content="Open video"/>
+  </Grid>
+  <Grid x:Name="Library" Grid.Row="1" IsVisible="False" VerticalAlignment="Top" ZIndex="3" Background="#1B1D26" ColumnDefinitions="*,300,Auto" ColumnSpacing="12">
+   <ComboBox x:Name="Collection" AutomationProperties.Name="Recording" MaxDropDownHeight="380" Margin="12"/>
+   <ComboBox Grid.Column="1" x:Name="Example" AutomationProperties.Name="Sample clip" MaxDropDownHeight="380" Margin="0,12"/>
+   <Button Grid.Column="2" x:Name="LoadSample" Content="Open sample" Classes="primary" Margin="0,12,12,12"/>
+  </Grid>
+  <Grid x:Name="Workbench" Grid.Row="1" ColumnDefinitions="*,355" ColumnSpacing="18">
+   <Grid RowDefinitions="*,Auto,Auto,Auto" RowSpacing="8">
+    <Border Background="#08090C" CornerRadius="16" ClipToBounds="True">
+     <Grid>
+      <Image x:Name="Screen" Stretch="Uniform" Cursor="Cross"/>
+      <vlc:VideoView x:Name="Video" IsVisible="False">
+       <TextBlock x:Name="LiveCaption" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="#DA000000" Margin="24" Padding="14,7" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3"/>
+      </vlc:VideoView>
+      <Border x:Name="Target" BorderBrush="#CEFF83" BorderThickness="2" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False"/>
+      <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+       <Path Data="M 0,18 L 0,0 18,0 M 86,0 L 104,0 104,18 M 104,52 L 104,70 86,70 M 18,70 L 0,70 0,52 M 22,35 Q 45,21 52,29 Q 60,21 82,35 Q 52,64 22,35 M 22,35 Q 52,39 82,35" Stroke="#C3AAFF" StrokeThickness="3" HorizontalAlignment="Center"/>
+       <TextBlock Text="What did they say?" FontWeight="Bold" FontSize="28" HorizontalAlignment="Center"/>
+       <TextBlock Classes="note" Text="Choose a video with a clear view of one face." HorizontalAlignment="Center"/>
+       <Button x:Name="Choose" Classes="primary" Padding="24,12" Content="Open video" HorizontalAlignment="Center"/>
+       <TextBlock x:Name="OpenError" IsVisible="False" TextWrapping="Wrap" MaxWidth="440" Foreground="#FFCD77" HorizontalAlignment="Center"/>
+      </StackPanel>
+      <Border x:Name="BadgeBox" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16" Background="#DD171820" CornerRadius="6" Padding="10,6" IsHitTestVisible="False">
+       <TextBlock Classes="label" x:Name="Badge" Text="SOURCE  /  MUTED"/>
+      </Border>
+      <Border x:Name="Subtitle" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" Background="#DA000000" CornerRadius="8" Padding="14,7" IsHitTestVisible="False">
+       <TextBlock x:Name="Caption" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" MaxLines="3"/>
+      </Border>
+     </Grid>
+    </Border>
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" x:Name="Transport" IsEnabled="False">
+     <Button x:Name="Play" Classes="primary" Width="104" Content="▶  Play"/>
+     <Slider Grid.Column="1" x:Name="Seek" AutomationProperties.Name="Video position" Minimum="0" Maximum="1"/>
+     <TextBlock Grid.Column="2" x:Name="Time" VerticalAlignment="Center" Text="00:00" Foreground="#C9CADA" FontSize="13"/>
+    </Grid>
+    <StackPanel Grid.Row="2" x:Name="TurnPanel" Spacing="6" IsVisible="False">
+     <Grid ColumnDefinitions="*,Auto">
+      <TextBlock x:Name="Summary" Classes="label"/>
+      <TextBlock Grid.Column="1" x:Name="Active" Foreground="#CEFF83"/>
+     </Grid>
+     <Canvas x:Name="Timeline" Height="22" ClipToBounds="True" Background="#282B35"/>
+     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+      <ComboBox x:Name="Turns" MaxDropDownHeight="220"/>
+      <Button Grid.Column="1" x:Name="ByTurn" Content="Transcribe turns"/>
+      <Button Grid.Column="2" x:Name="FocusTurn" Content="New trial from turn"/>
+      <Button Grid.Column="3" x:Name="ExportTurns" Content="Save SRT" IsEnabled="False"/>
+     </Grid>
+     <TextBlock Classes="note" x:Name="TurnText" MaxLines="2"/>
+    </StackPanel>
+    <Border x:Name="ReadingBox" Grid.Row="3" CornerRadius="14" Background="#1B1D26" Padding="16">
+     <StackPanel Spacing="10">
+      <TextBlock Classes="label" Text="PREDICTION"/>
+      <TextBlock Classes="note" x:Name="Hint" Text="Model results will appear here. You can also enter your own reading."/>
+      <ScrollViewer MaxHeight="92"><StackPanel x:Name="Results" Spacing="5"/></ScrollViewer>
+      <TextBox x:Name="Guess" TextWrapping="Wrap" MaxHeight="96" IsEnabled="False" Watermark="Your prediction  ·  leave blank to abstain" CornerRadius="8"/>
+      <Grid x:Name="Decision" ColumnDefinitions="*,*" ColumnSpacing="10">
+       <Button x:Name="Commit" Classes="primary" Content="Commit prediction" HorizontalAlignment="Stretch" IsEnabled="False"/>
+       <Button Grid.Column="1" x:Name="Reveal" Content="Reveal reference" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      </Grid>
+      <ScrollViewer MaxHeight="108" IsVisible="{Binding #Score.IsVisible}"><TextBlock x:Name="Score" LineHeight="20" IsVisible="False" TextWrapping="Wrap" Foreground="#CEFF83"/></ScrollViewer>
+     </StackPanel>
+    </Border>
+   </Grid>
+   <Border x:Name="Side" Grid.Column="1" Background="#1B1D26" CornerRadius="16" Padding="18">
+    <ScrollViewer x:Name="SideScroll">
+     <StackPanel Spacing="11">
+      <StackPanel x:Name="Setup" Spacing="10">
+      <TextBlock Classes="label" Text="SPEAKER"/>
+      <TextBlock Classes="note" Text="Click the face to centre the crop. Keep the full face in view throughout the clip."/>
+      <StackPanel x:Name="Settings" Spacing="10" IsEnabled="False">
+       <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+        <StackPanel><TextBlock Classes="note" Text="From (s)"/><NumericUpDown x:Name="From" Minimum="0" Increment="0.1" FormatString="0.00" Value="0"/></StackPanel>
+        <StackPanel Grid.Column="1"><TextBlock Classes="note" Text="To (s)"/><NumericUpDown x:Name="To" Minimum="0" Increment="0.1" FormatString="0.00" Value="0"/></StackPanel>
+       </Grid>
+       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <TextBlock Classes="note" Text="Zoom" VerticalAlignment="Center"/><Slider Grid.Column="1" x:Name="Zoom" Minimum="1" Maximum="6" Value="1"/><TextBlock Grid.Column="2" VerticalAlignment="Center" x:Name="Factor" Text="1.0×"/>
+       </Grid>
+       <TextBlock Classes="label" Margin="0,6,0,0" Text="VIDEO SETTINGS"/>
+       <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="9">
+        <StackPanel><TextBlock Classes="note" Text="Crop width (px)"/><ComboBox x:Name="Pixels"/></StackPanel>
+        <StackPanel Grid.Column="1"><TextBlock Classes="note" Text="Frame rate"/><ComboBox x:Name="Frames"/></StackPanel>
+        <StackPanel x:Name="AudioRate" Grid.Row="1" IsVisible="False"><TextBlock Classes="note" Text="Audio (Hz)"/><ComboBox x:Name="Audio" IsEnabled="False"/></StackPanel>
+        <StackPanel Grid.Row="1" x:Name="RestoreBox" Grid.ColumnSpan="2"><TextBlock Classes="note" Text="Restoration"/><ComboBox x:Name="Restore"/></StackPanel>
+       </Grid>
+       <TextBlock Classes="note" Text="Control"/>
+       <ComboBox x:Name="ControlMode"/>
+       <Button x:Name="CompareAudio" Content="Enable separate audio comparison" HorizontalAlignment="Stretch"/>
+       <Button x:Name="Build" Content="Prepare clip" HorizontalAlignment="Stretch" Classes="primary"/>
+      </StackPanel>
+      </StackPanel>
+      <StackPanel x:Name="Prepared" Spacing="10" IsVisible="False">
+      <TextBlock x:Name="Selection" Classes="note"/>
+      <StackPanel x:Name="Versions" Orientation="Horizontal" Spacing="6" IsEnabled="False">
+       <Button x:Name="Source" Content="Source"/><Button x:Name="Input" Content="Degraded"/><Button x:Name="Output" Content="Restored"/>
+      </StackPanel>
+      <StackPanel x:Name="Methods" Spacing="10">
+      <TextBlock Classes="label" Text="READ THE CLIP" Margin="0,6,0,0"/>
+      <Button x:Name="Track" Content="Show lip landmarks" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      <TextBlock Classes="note" x:Name="Coverage" IsVisible="False"/>
+      <Button x:Name="Visual" HorizontalAlignment="Stretch" Content="Read lips" Classes="primary" IsEnabled="False"/>
+      <Button x:Name="ContextReview" Content="Review silent crops with Gemma" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      <Button x:Name="Review" Content="Compare silent crops" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      <Button x:Name="Cubic" Content="Read bicubic mouth crops" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      </StackPanel>
+      <TextBlock x:Name="ReviewSummary" IsVisible="False" Classes="note"/>
+      <ScrollViewer MaxHeight="180"><StackPanel x:Name="Choices" Spacing="3"/></ScrollViewer>
+      <StackPanel x:Name="AudioOptions" IsVisible="False" Spacing="8">
+      <Grid ColumnDefinitions="*,110" ColumnSpacing="8">
+       <Button x:Name="Diarize" HorizontalAlignment="Stretch" Content="Find speakers" IsEnabled="False"/>
+       <ComboBox Grid.Column="1" x:Name="CountHint" IsEnabled="False"/>
+      </Grid>
+      <Button x:Name="MatchFaces" Content="Match voices to faces" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      <TextBlock Classes="note" x:Name="FaceInfo" IsVisible="False"/>
+      <Grid ColumnDefinitions="*,145" ColumnSpacing="6">
+       <Button x:Name="Listen" HorizontalAlignment="Stretch" Content="Whisper" IsEnabled="False"/>
+       <ComboBox Grid.Column="1" x:Name="AudioModel"/>
+      </Grid>
+      </StackPanel>
+      </StackPanel>
+      <TextBlock x:Name="Models" Classes="note" Text="Choose local models when prompted. No clip uploads."/>
+      <Button x:Name="Hear" Content="Play reference audio" HorizontalAlignment="Stretch" IsVisible="False"/>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+  </Grid>
+  <Border Grid.Row="1" x:Name="Report" IsVisible="False" CornerRadius="16" Background="#1B1D26" Padding="28">
+   <ScrollViewer>
+    <StackPanel Spacing="14">
+     <Grid ColumnDefinitions="*,250">
+      <TextBlock FontSize="26" FontWeight="Bold" Text="Benchmarks"/>
+      <ComboBox x:Name="Runs" Grid.Column="1"/>
+     </Grid>
+     <TextBlock Classes="note" x:Name="ReportNote"/>
+     <StackPanel x:Name="ReportRows" Spacing="12"/>
+    </StackPanel>
+   </ScrollViewer>
+  </Border>
+  <Grid Grid.Row="2" x:Name="Legend" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+   <TextBlock x:Name="Notice" Classes="note" VerticalAlignment="Center"/>
+   <StackPanel x:Name="EvidenceKey" Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+    <TextBlock Foreground="#98F2C7" Text="●  Stronger evidence" ToolTip.Tip="All three mouth crops agree and the visual signal is strong. Words can still be wrong."/>
+    <TextBlock Foreground="#FFCD77" Text="●  Uncertain" ToolTip.Tip="Lower evidence or disagreement between crops. An ellipsis hides a guess."/>
+   </StackPanel>
+   <Button Grid.Column="3" x:Name="Mesh" Content="Face mesh" Padding="12,7" ToolTip.Tip="Overlay facial landmarks and lip contours"/>
+   <Button Grid.Column="2" x:Name="Details" Content="Show guesses" Padding="12,7"/>
+  </Grid>
+  <TextBlock Grid.Row="2" x:Name="Status" Classes="note" MaxLines="2" Text="Use recordings you have permission to analyse. Select up to 30 seconds."/>
+ </Grid>
+ <Grid x:Name="GuidePage" Margin="28,20" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="20">
+  <Grid ColumnDefinitions="*,Auto">
+   <TextBlock FontSize="22" FontWeight="SemiBold" Text="Read My Lips   /   User guide" VerticalAlignment="Center"/>
+   <Button Grid.Column="1" x:Name="CloseGuide" Content="Done" Classes="primary" Padding="22,9"/>
+  </Grid>
+  <Grid Grid.Row="1" ColumnDefinitions="215,*" ColumnSpacing="22">
+   <StackPanel x:Name="Topics" Spacing="5"/>
+   <Border Grid.Column="1" Background="#191B23" CornerRadius="16" Padding="6">
+    <ScrollViewer x:Name="GuideScroll" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel x:Name="Article" Margin="30,24" Spacing="16" MaxWidth="790"/>
+    </ScrollViewer>
+   </Border>
+  </Grid>
+ </Grid>
+ </Grid>
+</Window>

@@ -1,0 +1,64 @@
+name: active
+default_delay: 350
+actions:
+  - type: Wait
+    value: "900"
+  - type: Click
+    target: "name=Experiment"
+  - type: Wait
+    value: "1400"
+  - type: Click
+    target: "name=CompareAudio"
+  - type: Click
+    target: "name=Build"
+  - type: Expect
+    target: "name=Diarize"
+    matcher: IsEnabled
+    timeout: 15000
+  - type: Click
+    target: "name=Diarize"
+  - type: Expect
+    target: "name=TurnPanel"
+    matcher: IsVisible
+    timeout: 15000
+  - type: Click
+    target: "name=MatchFaces"
+  - type: Expect
+    target: "name=FaceInfo"
+    matcher: IsVisible
+    timeout: 90000
+  - type: Wait
+    value: "500"
+  - type: Screenshot
+    target: TurnPanel
+    padding: 8
+    value: turns
+  - type: Screenshot
+    value: active
+  - type: Click
+    target: "name=ByTurn"
+  - type: Expect
+    target: "name=TurnsReading"
+    matcher: IsVisible
+    timeout: 60000
+  - type: Expect
+    target: "name=ExportTurns"
+    matcher: IsEnabled
+  - type: Screenshot
+    value: words
+  - type: Click
+    target: "name=TurnsReading"
+  - type: Click
+    target: "name=Commit"
+  - type: Click
+    target: "name=Reveal"
+  - type: Screenshot
+    value: reference
+  - type: Click
+    target: "name=FocusTurn"
+  - type: Expect
+    target: "name=Build"
+    matcher: IsEnabled
+    timeout: 5000
+  - type: Screenshot
+    value: selected

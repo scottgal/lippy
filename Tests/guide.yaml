@@ -1,0 +1,81 @@
+name: guide
+default_delay: 180
+actions:
+  - type: Wait
+    value: "900"
+  - type: Click
+    target: "name=Help"
+  - type: Expect
+    target: "name=GuidePage"
+    matcher: IsVisible
+  - type: Click
+    target: "name=Topic1"
+  - type: Screenshot
+    value: page1
+  - type: Click
+    target: "name=Topic2"
+  - type: Screenshot
+    value: page2
+  - type: Click
+    target: "name=Topic3"
+  - type: Screenshot
+    value: page3
+  - type: Click
+    target: "name=Topic4"
+  - type: Screenshot
+    value: page4
+  - type: Click
+    target: "name=Topic5"
+  - type: Screenshot
+    value: page5
+  - type: Click
+    target: "name=Topic6"
+  - type: Screenshot
+    value: page6
+  - type: Click
+    target: "name=Topic7"
+  - type: Screenshot
+    value: page7
+  - type: Click
+    target: "name=Topic8"
+  - type: Screenshot
+    value: page8
+  - type: Click
+    target: "name=CloseGuide"
+  - type: Expect
+    target: "name=StudioPage"
+    matcher: IsVisible
+  - type: PressKey
+    target: "name=Help"
+    value: F1
+  - type: Expect
+    target: "name=GuidePage"
+    matcher: IsVisible
+  - type: PressKey
+    target: "name=CloseGuide"
+    value: Escape
+  - type: Expect
+    target: "name=StudioPage"
+    matcher: IsVisible
+  - type: WindowResize
+    x: 970
+    y: 690
+  - type: Wait
+    value: "400"
+  - type: Click
+    target: "name=Experiment"
+  - type: Wait
+    value: "650"
+  - type: Screenshot
+    value: compact-trial
+  - type: Click
+    target: "name=Help"
+  - type: Click
+    target: "name=Topic4"
+  - type: Screenshot
+    value: compact-guide
+  - type: Click
+    target: "name=CloseGuide"
+  - type: Expect
+    target: "name=Setup"
+    matcher: IsVisible

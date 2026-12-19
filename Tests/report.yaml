@@ -1,0 +1,21 @@
+name: report
+default_delay: 400
+actions:
+  - type: Wait
+    value: "900"
+  - type: Click
+    target: "name=Experiment"
+  - type: Click
+    target: "name=Compare"
+  - type: Expect
+    target: "name=Report"
+    matcher: IsVisible
+  - type: Wait
+    value: "600"
+  - type: Screenshot
+    value: results
+  - type: Click
+    target: "name=Compare"
+  - type: Expect
+    target: "name=Workbench"
+    matcher: IsVisible

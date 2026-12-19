@@ -1,0 +1,37 @@
+name: studio
+default_delay: 350
+actions:
+  - type: Wait
+    value: "900"
+  - type: Click
+    target: "name=Experiment"
+  - type: Wait
+    value: "1100"
+  - type: Screenshot
+    value: select
+  - type: Click
+    target: "name=Build"
+  - type: Wait
+    value: "1500"
+  - type: Screenshot
+    value: prepared
+  - type: Click
+    target: "name=Track"
+  - type: Wait
+    value: "5500"
+  - type: Screenshot
+    value: landmarks
+  - type: Expect
+    target: "name=Coverage"
+    matcher: IsVisible
+  - type: Click
+    target: "name=Commit"
+  - type: Screenshot
+    value: committed
+  - type: Expect
+    target: "name=Reveal"
+    matcher: IsEnabled
+  - type: Click
+    target: "name=Reveal"
+  - type: Screenshot
+    value: scored

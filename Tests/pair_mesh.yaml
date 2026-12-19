@@ -1,0 +1,11 @@
+name: pair-mesh
+default_delay: 350
+actions:
+  - type: Wait
+    value: "1200"
+  - type: Click
+    target: "name=Mesh"
+  - type: Wait
+    value: "14000"
+  - type: Screenshot
+    value: pair
