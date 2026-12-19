@@ -40,6 +40,10 @@ Choose Show guesses to see the original suggestions in amber. Hide guesses puts 
 
 In this example the speaker’s reference caption includes “send it down to Florida”. The reader missed “Florida” and repeated “for”. Revealing a guess gives you more to inspect, without making it more reliable.
 
+## Choose a face
+
+Pause and click near the centre of a face. The green square marks the fixed area the reader will check when you press Play. It stays in the same place after a camera cut. Pause and click again if the speaker moves, or choose Clear area to return to automatic reading. Changing the area clears the previous subtitles. A different person entering the square can produce words too.
+
 ## Face mesh
 
 Choose Face mesh to trace visible faces. The blue-green lines follow facial landmarks. The coral outlines follow the inner and outer lips.

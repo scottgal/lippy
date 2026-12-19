@@ -160,7 +160,10 @@
    </ScrollViewer>
   </Border>
   <Grid Grid.Row="2" x:Name="Legend" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
-   <TextBlock x:Name="Notice" Classes="note" VerticalAlignment="Center"/>
+   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+    <Button x:Name="ClearArea" Content="Clear area" Padding="10,7" IsVisible="False"/>
+    <TextBlock Grid.Column="1" x:Name="Notice" Classes="note" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </Grid>
    <StackPanel x:Name="EvidenceKey" Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
     <TextBlock Foreground="#98F2C7" Text="●  Stronger evidence" ToolTip.Tip="All three mouth crops agree and the visual signal is strong. Words can still be wrong."/>
     <TextBlock Foreground="#FFCD77" Text="●  Uncertain" ToolTip.Tip="Lower evidence or disagreement between crops. An ellipsis hides a guess."/>

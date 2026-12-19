@@ -32,10 +32,22 @@ def align(words,other):
     return [" ".join(reversed(group)) for group in slots]
 
 
-def evidence(reader,video,interpolation=cv2.INTER_LINEAR,retry=False):
-    streams=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_type","-of","json",video]))["streams"]
+def evidence(reader,video,interpolation=cv2.INTER_LINEAR,retry=False,focus=None):
+    streams=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_type,r_frame_rate,avg_frame_rate","-of","json",video]))["streams"]
     if [s["codec_type"] for s in streams]!=["video"]:
         raise ValueError("Review requires a video-only stream")
+    if focus is not None:
+        from focus import read_focus
+        import tempfile
+        if len(focus)!=2 or not all(0<=v<=1 for v in focus):
+            raise ValueError("Expected normalized video coordinates")
+        if streams[0]["r_frame_rate"]==streams[0]["avg_frame_rate"]=="25/1":
+            return read_focus(reader,video,*focus,read_patches),None
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"focus.mp4"
+            subprocess.run(["ffmpeg","-v","error","-i",video,"-map","0:v:0","-an","-map_metadata","-1",
+                            "-vf","fps=25","-crf","12",path],check=True)
+            return read_focus(reader,path,*focus,read_patches),None
     patches=reader.patches(video,interpolation,retry)
     if patches is None:return [],None
     return read_patches(reader,patches),patches
@@ -98,7 +110,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 if __name__=="__main__":
     reader=Reader()
     try:
-        entries,patches=evidence(reader,Path(sys.argv[1]),cv2.INTER_CUBIC if "--cubic" in sys.argv else cv2.INTER_LINEAR,retry="--player" in sys.argv)
+        focus = list(map(float,sys.argv[3:])) if sys.argv[2:3]==["--focus"] else None
+        entries,patches=evidence(reader,Path(sys.argv[1]),cv2.INTER_CUBIC if "--cubic" in sys.argv else cv2.INTER_LINEAR,retry="--player" in sys.argv,focus=focus)
         if "--review" in sys.argv: review(entries,patches)
         print(json.dumps(entries))
     finally:

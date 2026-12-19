@@ -9,6 +9,16 @@ public partial class Studio
     bool readerMode = true, showGuesses;
     (string Path, string Label, double Position)? experimentView;
 
+    (double X, double Y)? focusArea;
+
+    void SetArea((double X, double Y)? area)
+    {
+        focusArea = area;
+        windows.Clear();
+        Mark();
+        DrawWords();
+    }
+
     const int Chunk = 12;
     readonly Dictionary<int, Task<LipWord[]>> windows = [];
     int WindowIndex => (int)(Seek.Value / Chunk);
@@ -73,7 +83,7 @@ public partial class Studio
         Legend.IsVisible = readerMode && clip != null;
         Transport.IsVisible = Open.IsVisible = !readerMode || clip != null;
         Sample.IsVisible = readerMode && Samples.ItemCount > 0;
-        Screen.Cursor = new(readerMode ? Avalonia.Input.StandardCursorType.Arrow : Avalonia.Input.StandardCursorType.Cross);
+        Mark();
         Notice.Text = "Press Play to read lips";
         Library.IsVisible = false;
         if (readerMode) DrawWords();
@@ -83,6 +93,7 @@ public partial class Studio
     {
         if (windows.TryGetValue(index, out var cached)) return cached;
         var video = clip!;
+        var area = focusArea;
         var start = index * Chunk;
         var end = Math.Min(start + Chunk, video.Duration);
         if (end - start < .1) return windows[index] = Task.FromResult(Array.Empty<LipWord>());
@@ -96,7 +107,7 @@ public partial class Studio
                 // The worker independently rejects anything except a single video stream.
                 if (!useSample) Lab.Prepare(video, new Trial(start, end), folder);
                 return VisualReview.Inspect(python, Path.Combine(Root, "workers", "visual_review.py"),
-                    useSample ? video.File : Path.Combine(folder, "input.mp4"), false, player: true);
+                    useSample ? video.File : Path.Combine(folder, "input.mp4"), false, player: true, focus: area);
             }
             catch (Exception ex) when (ex.Message.Contains("Multiple prominent faces"))
             {
@@ -152,11 +163,12 @@ public partial class Studio
         LipWord[] words = ready ? task!.Result : [];
         EvidenceKey.IsVisible = words.Length > 0;
         Details.IsVisible = words.Any(w => w.Votes == 1);
-        if (ready)
-        {
-            Notice.Text = words.Length == 0 ? "No clear reading. Try a closer view of one face." : "Silent · Unverified";
-        }
-        else if (clip != null) Notice.Text = "Press Play to read lips";
+        ClearArea.IsVisible = focusArea != null;
+        if (focusArea != null)
+            Notice.Text = !ready ? "Fixed area · Press Play" : words.Length == 0 ? "No reading in this area" : "Fixed area · Unverified";
+        else if (ready)
+            Notice.Text = words.Length == 0 ? "No clear reading. Pause and click a face." : "Silent · Unverified";
+        else if (clip != null) Notice.Text = "Press Play or click a face to focus";
         var cue = VisualReview.Cue(words, Seek.Value - index * Chunk);
         Subtitle.IsVisible = LiveCaption.IsVisible = cue.Length > 0;
         foreach (var label in new[] { Caption, LiveCaption })

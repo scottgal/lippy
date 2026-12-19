@@ -3,6 +3,20 @@ using ReadMyLips;
 public class VisualTests
 {
     [Fact]
+    public void CaptionsStayInsideTheSelectedFaceInterval()
+    {
+        LipWord[] words = [
+            new("one", 20, ["one"], 3, null, RegionStart: 18, RegionEnd: 22),
+            new("two", 26, ["two"], 3, null, RegionStart: 25, RegionEnd: 40)
+        ];
+        Assert.Empty(VisualReview.Cue(words, 17d / 25));
+        Assert.Equal("one", Assert.Single(VisualReview.Cue(words, 20d / 25)).Word);
+        Assert.Empty(VisualReview.Cue(words, 22d / 25));
+        Assert.Equal("two", Assert.Single(VisualReview.Cue(words, 25d / 25)).Word);
+        Assert.Empty(VisualReview.Cue(words, 40d / 25));
+    }
+
+    [Fact]
     public void AudioTrackIsExcludedByDefault()
     {
         var dir = Directory.CreateTempSubdirectory();

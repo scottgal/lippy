@@ -8,6 +8,15 @@ from news_samples import windows
 
 
 class VisualPipelineTests(unittest.TestCase):
+    def test_focus_rejects_static_and_splits_gaps_and_jumps(self):
+        from focus import stretches
+        points = np.array([[0,0],[10,0],[5,4],[5,8]])
+        moving = [(points, .2*(i%2)) for i in range(24)]
+        self.assertEqual([], list(stretches([moving[0]]*30)))
+        self.assertEqual([], list(stretches(moving[:18])))
+        samples = moving + [None]*5 + moving + [(p+12,a) for p,a in moving]
+        self.assertEqual([(0,24),(29,24),(53,24)], [(i,len(r)) for i,r in stretches(samples)])
+
     def test_beam_sums_collapsed_paths(self):
         probs = np.array([[.1,.7,.2],[.55,.1,.35],[.1,.85,.05],[.2,.7,.1]])
         mass = Counter()

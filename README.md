@@ -4,6 +4,8 @@ A local Avalonia lip-reading workbench. New trials default to silent video. No a
 
 Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 12 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
 
+For a wide shot, pause and click a face to restrict reading to a fixed area. Choose **Clear area** to reset it. This experimental mode cannot identify speakers across cuts. On five development clips from one event it made 78 edits against 102 unverified caption words (76.5% WER). A listener, a masked face and an empty area each produced zero words in three spot checks. Reproduce with `PYTHONPATH=workers .venv/bin/python scripts/focus_trial.py` after preparing the Starmer and Canada samples.
+
 ## Quick start on macOS
 
 Install .NET 10, Python 3.11, FFmpeg (including ffprobe) and VLC 3. Review the [visual model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) before downloading the optional non-commercial research weights.

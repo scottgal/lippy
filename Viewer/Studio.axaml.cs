@@ -98,12 +98,22 @@ public partial class Studio : Window
             Stop();
             await Preview();
         };
+        ClearArea.Click += async (_, _) => await Guard(async () =>
+        {
+            if (timer.IsEnabled) { Stop(); await Preview(); }
+            SetArea(null);
+        });
         Screen.PointerPressed += (_, e) =>
         {
-            if (readerMode || !Settings.IsEnabled || Screen.Source == null) return;
+            if (timer.IsEnabled || (!readerMode && !Settings.IsEnabled) || Screen.Source == null) return;
             var box = ImageBounds();
             var point = e.GetPosition(Screen);
             if (!box.Contains(point)) return;
+            if (readerMode)
+            {
+                SetArea(((point.X - box.X) / box.Width, (point.Y - box.Y) / box.Height));
+                return;
+            }
             x = (point.X - box.X) / box.Width;
             y = (point.Y - box.Y) / box.Height;
             if (Zoom.Value == 1) Zoom.Value = 2;
@@ -285,6 +295,7 @@ public partial class Studio : Window
         sampleId = name;
         Samples.SelectedItem = name;
         experimentView = null;
+        focusArea = null;
         windows.Clear();
         meshes.Clear();
         SetMesh(false);
@@ -412,6 +423,17 @@ public partial class Studio : Window
     void Mark()
     {
         Factor.Text = $"{Zoom.Value:F1}×";
+        if (readerMode && focusArea is { } area && Screen.Source != null && !timer.IsEnabled)
+        {
+            var bounds = ImageBounds();
+            var size = .44 * Math.Min(bounds.Width, bounds.Height);
+            Target.Width = Target.Height = size;
+            Target.Margin = new Thickness(
+                bounds.X + Math.Clamp(area.X * bounds.Width - size / 2, 0, bounds.Width - size),
+                bounds.Y + Math.Clamp(area.Y * bounds.Height - size / 2, 0, bounds.Height - size), 0, 0);
+            Target.IsVisible = true;
+            return;
+        }
         Target.IsVisible = !readerMode && trial == null && Screen.Source != null && Zoom.Value > 1;
         if (!Target.IsVisible) return;
         var box = ImageBounds();
@@ -543,6 +565,7 @@ public partial class Studio : Window
         if (!player.Play(media)) { Video.IsVisible = false; throw new Exception("VLC could not play this clip."); }
         if (readerMode) DrawWords();
         Play.Content = "Ⅱ  Pause";
+        Target.IsVisible = false;
         timer.Start();
     }
     void Stop()

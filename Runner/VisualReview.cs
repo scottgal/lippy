@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ReadMyLips;
 
-public record LipWord(string Word, int Frame, string[] Options, int Votes, int? Choice, double Strength = 0)
+public record LipWord(string Word, int Frame, string[] Options, int Votes, int? Choice, double Strength = 0, int RegionStart = 0, int RegionEnd = int.MaxValue)
 {
     public bool Strong => Votes == 3 && Strength >= .85;
     public string Selected => Choice is >= 0 && Choice < Options.Length ? Options[Choice.Value] : Word;
@@ -11,9 +11,11 @@ public record LipWord(string Word, int Frame, string[] Options, int Votes, int? 
 
 public static class VisualReview
 {
-    public static LipWord[] Inspect(string python, string worker, string video, bool context, bool cubic = false, bool player = false)
+    public static LipWord[] Inspect(string python, string worker, string video, bool context, bool cubic = false, bool player = false, (double X, double Y)? focus = null)
     {
         string[] args = player ? [worker, video, "--player"] : cubic ? [worker, video, "--cubic"] : context ? [worker, video, "--review"] : [worker, video];
+        if (player && focus is { } area)
+            args = [worker, video, "--focus", FormattableString.Invariant($"{area.X}"), FormattableString.Invariant($"{area.Y}")];
         var words = JsonSerializer.Deserialize<LipWord[]>(Lab.Run(python, args)) ?? throw new InvalidDataException("No evidence returned.");
         if (words.Any(w => w.Strength is < 0 or > 1.001 || w.Options.Length == 0 || w.Options[0] != w.Word || w.Votes is < 1 or > 3 ||
                         w.Choice is < -1 || w.Choice >= w.Options.Length))
@@ -27,10 +29,11 @@ public static class VisualReview
         for (int first = 0; first < words.Length;)
         {
             int end = first + 1;
-            while (end < words.Length && end - first < 7 && words[end].Frame - words[end - 1].Frame < 24 &&
+            while (end < words.Length && words[end].RegionStart == words[first].RegionStart && end - first < 7 && words[end].Frame - words[end - 1].Frame < 24 &&
                    words[end].Frame - words[first].Frame < 65) end++;
-            if (frame < words[first].Frame - 6) break;
-            if (frame < words[end - 1].Frame + 22 && (end == words.Length || frame < words[end].Frame - 6))
+            if (frame < Math.Max(words[first].RegionStart, words[first].Frame - 6)) break;
+            if (frame < Math.Min(words[first].RegionEnd, words[end - 1].Frame + 22) &&
+                (end == words.Length || frame < Math.Max(words[end].RegionStart, words[end].Frame - 6)))
                 return words[first..end];
             first = end;
         }

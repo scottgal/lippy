@@ -1,0 +1,36 @@
+name: focus
+default_delay: 350
+actions:
+  - type: Wait
+    value: "1400"
+  - type: MouseMove
+    x: 763
+    y: 316
+  - type: MouseDown
+    x: 763
+    y: 316
+  - type: MouseUp
+    x: 763
+    y: 316
+  - type: Expect
+    target: "name=ClearArea"
+    matcher: IsVisible
+    timeout: 3000
+  - type: Screenshot
+    value: selected
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+    timeout: 45000
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "800"
+  - type: Screenshot
+    value: words
+  - type: Click
+    target: "name=ClearArea"
+  - type: Screenshot
+    value: cleared
