@@ -6,7 +6,17 @@ Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1
 
 For a wide shot, pause and click a face to restrict reading to a fixed area. Choose **Clear area** to reset it. This experimental mode cannot identify speakers across cuts. On five development clips from one event it made 78 edits against 102 unverified caption words (76.5% WER). A listener, a masked face and an empty area each produced zero words in three spot checks. Reproduce with `PYTHONPATH=workers .venv/bin/python scripts/focus_trial.py` after preparing the Starmer and Canada samples.
 
-## Quick start on macOS
+## Download for Mac · Apple Silicon
+
+[Download lippy 0.1.0 for Apple Silicon](https://github.com/scottgal/lippy/releases/download/v0.1.0/lippy-0.1.0-macos-arm64.dmg) · [Release notes](https://github.com/scottgal/lippy/releases/tag/v0.1.0)
+
+Open the disk image and drag **lippy** into **Applications**. This first build is ad hoc signed and unnotarized. macOS may block it. Check the SHA-256 against the release notes before opening it.
+
+On first launch, review the [model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) and choose **Install tools** for non-commercial research. Allow 2 GB of free space. Setup downloads Python via uv, pinned Python packages, FFmpeg and FFprobe, VLC, MediaPipe models and Auto-AVSR weights. It checks downloads and sets up a private environment under `~/Library/Application Support/lippy/0.1.0`. Your recordings stay local. You can work offline after setup.
+
+Choose **Open video → Play**. Bring a local clip with one well-lit face. The release includes silent playback, visual trials, face mesh and the offline guide. Sample collections, separate audio experiments and Gemma review are available in the source checkout. If setup fails, use **Retry**. The setup log is in the version folder above.
+
+## Build from source on macOS
 
 Install .NET 10, Python 3.11, FFmpeg (including ffprobe) and VLC 3. Review the [visual model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) before downloading the optional non-commercial research weights.
 
@@ -28,9 +38,13 @@ Choose **Open video**, then **Play**. No sample downloads, Whisper or language m
 
 Copyright © 2026 lippy contributors. Project code is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (SPDX identifier `AGPL-3.0-only`). Third-party dependencies, models and media retain their own terms. The guide includes cropped UI screenshots featuring the [NASA Scientific Visualization Studio Roman interview](https://svs.gsfc.nasa.gov/15040/). No agency endorsement is implied. Recordings, model weights and local benchmark data are excluded from this repository.
 
+### Create the standalone Mac release
+
+On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.1.0-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
+
 ## Play a video
 
-On macOS, run `scripts/mac-app.sh` after setup to build **lippy.app** in the project folder. Open it in Finder. Keep the app in that folder so it can find the local Python workers, weights, sample library and VLC. Rebuild it after code changes. To preload a file from the project root, use `open "lippy.app" --args "$PWD/data/samples/video/roman-000.mp4"`.
+For local development on macOS, run `scripts/mac-app.sh` after setup to build **lippy.app** in the project folder. Open it in Finder. Keep the app in that folder so it can find the local Python workers, weights, sample library and VLC. Rebuild it after code changes. To preload a file from the project root, use `open "lippy.app" --args "$PWD/data/samples/video/roman-000.mp4"`.
 
 Install the visual model below, then choose **Samples → Open sample → Play** or **Open video → Play**. The player buffers silent 12-second sections and reads ahead. Playback may pause for the next section. Seeking reuses completed sections until another file opens. Timings are approximate and words can be lost at section boundaries. Use a clear view of one speaker.
 

@@ -6,7 +6,7 @@ Choose Open video and pick a local recording you have permission to analyse. For
 
 ![Player header with Samples, Open video, Experiments and the question mark](header.png)
 
-### Try a sample
+### Try a sample in the source build
 
 Select Samples, choose NASA · Roman telescope and pick clip 000. Select Open sample. The face labels come from a few frames and can miss a change of shot.
 
@@ -82,7 +82,7 @@ After Prepare clip, choose Read lips for a single reading. Select Source, Degrad
 
 Compare silent crops shows disagreements. Select a disputed word to inspect nearby frames. Read bicubic mouth crops tests another way of resizing the mouth.
 
-### Optional review
+### Optional review in the source build
 
 Review silent crops with Gemma needs the local model and Ollama. It considers the mouth images and the listed visual alternatives. It can still choose the wrong word.
 
@@ -102,7 +102,7 @@ WER counts word errors. CER counts character errors. Lower is better. Missing, e
 
 Choose Benchmarks for saved comparisons. New trial starts another attempt.
 
-## Compare voices
+## Compare voices (source build)
 
 Audio is optional and separate. In Experiments, choose a recording with sound, such as studio-pair in the sample list. Select Enable separate audio comparison before Prepare clip. The public speech excerpts in the library are silent.
 
@@ -126,8 +126,10 @@ The app reads ahead in 12-second sections. The next section may need time to fin
 
 ### A video will not open
 
-Try the Roman telescope sample first. If that works, try a local MP4 with a known duration. If all videos fail, check that FFmpeg, ffprobe and VLC are installed.
+Try a local MP4 with a known duration. In a source build, check that FFmpeg, ffprobe and VLC are installed.
 
 ### Models or samples are missing
 
-Keep the Mac app inside the project folder. The viewer uses the local Python environment, models and samples there. The project README has the setup steps. The visual model is for non-commercial research.
+The standalone Mac release includes silent visual trials. Use Open video with your own recordings. The Samples menu, Gemma and separate audio experiments require the source build. First-run setup installs video tools and visual models under ~/Library/Application Support/lippy.
+
+For a source build, keep the development Mac app inside the project folder. The viewer uses the local Python environment, models and samples there. The project README has the setup steps. The visual model is for non-commercial research.

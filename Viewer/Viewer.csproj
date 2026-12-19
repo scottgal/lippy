@@ -15,4 +15,15 @@
     <PackageReference Include="Mostlylucid.Avalonia.UITesting" Version="1.7.1" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.22" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(LippyMac)' == 'true'">
+    <DefineConstants>$(DefineConstants);LIPPY_MAC</DefineConstants>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>None</DebugType>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LippyMac)' == 'true'">
+    <EmbeddedResource Include="../workers/*.py" LogicalName="payload.workers/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Mac/install.sh;Mac/requirements.txt" LogicalName="payload.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

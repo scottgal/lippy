@@ -27,7 +27,14 @@ public class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new Studio(desktop.Args is [var path] && File.Exists(path) ? path : null);
+        {
+            string? video = desktop.Args is [var path] && File.Exists(path) ? path : null;
+#if LIPPY_MAC
+            MacSetup.Start(desktop, video);
+#else
+            desktop.MainWindow = new Studio(video);
+#endif
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }

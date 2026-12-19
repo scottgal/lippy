@@ -10,7 +10,11 @@ namespace ReadMyLips;
 
 public partial class Studio : Window
 {
+#if LIPPY_MAC
+    static readonly string Root = MacSetup.Root;
+#else
     static readonly string Root = Path.GetFullPath("../../../../", AppContext.BaseDirectory);
+#endif
     static readonly string SamplesDir = Path.Combine(Root, "data", "samples");
     string? sampleId;
     readonly string temp = Directory.CreateTempSubdirectory("rml-").FullName;
@@ -34,6 +38,9 @@ public partial class Studio : Window
     internal Studio(string? initialVideo)
     {
         InitializeComponent();
+#if LIPPY_MAC
+        CompareAudio.IsVisible = ContextReview.IsVisible = false;
+#endif
         InitialiseSpeakers();
         InitialiseReport();
         Cubic.Click += async (_, _) => await Guard(() => ReviewSilent(false, cubic: true));
@@ -182,7 +189,7 @@ public partial class Studio : Window
                 if (readerMode) AdvanceReader();
             }
         };
-#if DEBUG
+#if DEBUG || LIPPY_MAC
         if (Environment.GetEnvironmentVariable("RML_CAPTION_TEST") is string testPath)
             Opened += async (_, _) =>
             {
@@ -199,6 +206,8 @@ public partial class Studio : Window
                 catch (Exception ex) { Console.Error.WriteLine(ex); Environment.ExitCode = 1; }
                 finally { Close(); }
             };
+#endif
+#if DEBUG
         if (Environment.GetEnvironmentVariable("RML_FIXTURE") is string sample)
             Opened += async (_, _) =>
             {
@@ -538,7 +547,7 @@ public partial class Studio : Window
             var lib = Environment.GetEnvironmentVariable("RML_VLC");
             if (OperatingSystem.IsMacOS() && lib == null)
             {
-                var local = Path.GetFullPath("../../../../.runtime/VLC.app/Contents/MacOS/lib", AppContext.BaseDirectory);
+                var local = Path.Combine(Root, ".runtime/VLC.app/Contents/MacOS/lib");
                 lib = Directory.Exists(local) ? local : "/Applications/VLC.app/Contents/MacOS/lib";
             }
             if (OperatingSystem.IsMacOS())
