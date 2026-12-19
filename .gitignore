@@ -30,3 +30,4 @@ __pycache__/
 *.tflite
 *.task
 *.gguf
+/lippy.app/

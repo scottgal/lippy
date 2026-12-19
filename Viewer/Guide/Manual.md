@@ -1,4 +1,4 @@
-# Read My Lips
+# lippy
 
 ## Get started
 
@@ -130,4 +130,4 @@ Try the Roman telescope sample first. If that works, try a local MP4 with a know
 
 ### Models or samples are missing
 
-Keep the Mac app inside its ReadMyLips project folder. The viewer uses the local Python environment, models and samples there. The project README has the setup steps. The visual model is for non-commercial research.
+Keep the Mac app inside the project folder. The viewer uses the local Python environment, models and samples there. The project README has the setup steps. The visual model is for non-commercial research.

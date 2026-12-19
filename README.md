@@ -1,4 +1,4 @@
-# Read My Lips
+# lippy
 
 A local Avalonia lip-reading workbench. New trials default to silent video. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
 
@@ -11,8 +11,8 @@ For a wide shot, pause and click a face to restrict reading to a fixed area. Cho
 Install .NET 10, Python 3.11, FFmpeg (including ffprobe) and VLC 3. Review the [visual model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) before downloading the optional non-commercial research weights.
 
 ```sh
-git clone https://github.com/scottgal/ReadMyLips.git
-cd ReadMyLips
+git clone https://github.com/scottgal/lippy.git
+cd lippy
 python3.11 -m venv .venv
 .venv/bin/python -m pip install mediapipe==1.5.0 opencv-contrib-python==5.1.0.95
 bash scripts/visual.sh
@@ -26,11 +26,11 @@ Choose **Open video**, then **Play**. No sample downloads, Whisper or language m
 
 ## Licence
 
-Copyright © 2026 Read My Lips contributors. Project code is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (SPDX identifier `AGPL-3.0-only`). Third-party dependencies, models and media retain their own terms. The guide includes cropped UI screenshots featuring the [NASA Scientific Visualization Studio Roman interview](https://svs.gsfc.nasa.gov/15040/). No agency endorsement is implied. Recordings, model weights and local benchmark data are excluded from this repository.
+Copyright © 2026 lippy contributors. Project code is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (SPDX identifier `AGPL-3.0-only`). Third-party dependencies, models and media retain their own terms. The guide includes cropped UI screenshots featuring the [NASA Scientific Visualization Studio Roman interview](https://svs.gsfc.nasa.gov/15040/). No agency endorsement is implied. Recordings, model weights and local benchmark data are excluded from this repository.
 
 ## Play a video
 
-On macOS, run `scripts/mac-app.sh` after setup to build **Read My Lips.app** in the project folder. Open it in Finder. Keep the app in that folder so it can find the local Python workers, weights, sample library and VLC. Rebuild it after code changes. To preload a file from the project root, use `open "Read My Lips.app" --args "$PWD/data/samples/video/roman-000.mp4"`.
+On macOS, run `scripts/mac-app.sh` after setup to build **lippy.app** in the project folder. Open it in Finder. Keep the app in that folder so it can find the local Python workers, weights, sample library and VLC. Rebuild it after code changes. To preload a file from the project root, use `open "lippy.app" --args "$PWD/data/samples/video/roman-000.mp4"`.
 
 Install the visual model below, then choose **Samples → Open sample → Play** or **Open video → Play**. The player buffers silent 12-second sections and reads ahead. Playback may pause for the next section. Seeking reuses completed sections until another file opens. Timings are approximate and words can be lost at section boundaries. Use a clear view of one speaker.
 
@@ -101,7 +101,7 @@ In the silent pilot, 20 interview windows gave 51.9% pooled WER and 20 aircraft 
 
 ## Start
 
-Open ReadMyLips.slnx in Rider and run Viewer, or run `dotnet run --project Viewer` with .NET 10. Install ffmpeg and ffprobe on PATH and VLC 3 with its plugins. macOS looks for VLC.app in .runtime/ and /Applications. RML_VLC overrides the library directory. Use a matching native architecture. The project does not include VLC.
+Open lippy.slnx in Rider and run Viewer, or run `dotnet run --project Viewer` with .NET 10. Install ffmpeg and ffprobe on PATH and VLC 3 with its plugins. macOS looks for VLC.app in .runtime/ and /Applications. RML_VLC overrides the library directory. Use a matching native architecture. The project does not include VLC.
 
 1. For a manual trial, open **Experiments**. Choose a sample clip or open a local video. Try atom-13 for a large face with a headset obstructing the lips and atom-05 for a cutaway with narration. Only analyse recordings you have permission to use.
 2. Pause and click the face to centre a fixed crop. Choose a range of up to 30 seconds and press **Prepare clip**. The width control sets crop width, not mouth width. Source playback is muted. The source video remains visible to the human operator.

@@ -1,5 +1,5 @@
 <Window xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- x:Class="ReadMyLips.Studio" Title="Read My Lips" Background="#101116" Width="1190" Height="820" MinWidth="970" MinHeight="690">
+ x:Class="ReadMyLips.Studio" Title="lippy" Background="#101116" Width="1190" Height="820" MinWidth="970" MinHeight="690">
  <Window.Styles>
   <Style Selector="TextBlock"><Setter Property="Foreground" Value="#F4F3FA"/></Style>
   <Style Selector="TextBlock.note"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#ADAFC2"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
@@ -13,7 +13,7 @@
   <Grid x:Name="Header" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
     <Path Data="M 0,12 Q 10,0 18,6 Q 26,0 36,12 Q 18,34 0,12 M 0,12 Q 18,15 36,12" Stroke="#C3AAFF" StrokeThickness="2.3" VerticalAlignment="Center"/>
-    <TextBlock Margin="8,0" Text="Read My Lips" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <TextBlock Margin="8,0" Text="lippy" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </StackPanel>
    <Button Grid.Column="6" x:Name="Help" VerticalContentAlignment="Center" Content="?" FontSize="17" FontWeight="SemiBold" Padding="0" Width="32" Height="32" VerticalAlignment="Center" CornerRadius="16" AutomationProperties.Name="User guide" ToolTip.Tip="User guide (F1)"/>
    <Button Grid.Column="5" x:Name="Experiment" Background="Transparent" Foreground="#BCBDD0" Content="Experiments"/>
@@ -175,7 +175,7 @@
  </Grid>
  <Grid x:Name="GuidePage" Margin="28,20" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="20">
   <Grid ColumnDefinitions="*,Auto">
-   <TextBlock FontSize="22" FontWeight="SemiBold" Text="Read My Lips   /   User guide" VerticalAlignment="Center"/>
+   <TextBlock FontSize="22" FontWeight="SemiBold" Text="lippy   /   User guide" VerticalAlignment="Center"/>
    <Button Grid.Column="1" x:Name="CloseGuide" Content="Done" Classes="primary" Padding="22,9"/>
   </Grid>
   <Grid Grid.Row="1" ColumnDefinitions="215,*" ColumnSpacing="22">
