@@ -3,6 +3,10 @@ default_delay: 300
 actions:
   - type: Wait
     value: "1300"
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 120000
   - type: Click
     target: "name=Play"
   - type: Expect

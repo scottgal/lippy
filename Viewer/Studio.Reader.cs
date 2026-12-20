@@ -6,7 +6,46 @@ namespace ReadMyLips;
 
 public partial class Studio
 {
-    bool readerMode = true, showGuesses;
+    bool readerMode = true, showGuesses, magnify, optionsOpen;
+    readonly bool lab = Environment.GetEnvironmentVariable("RML_LAB") == "1";
+    Task processing = Task.CompletedTask;
+
+    void ShowOptions()
+    {
+        Legend.IsVisible = readerMode && clip != null && optionsOpen;
+        More.IsVisible = !lab && readerMode && clip != null;
+        Experiment.IsVisible = lab;
+        More.Content = optionsOpen ? "Done" : "•••";
+    }
+    readonly bool adaptive = Environment.GetEnvironmentVariable("RML_ADAPTIVE") != "0" &&
+        new[] { "head", "pose", "marks" }.All(name => File.Exists(Path.Combine(Root, "models", "profile", name + ".onnx")));
+    bool ShowDetail => readerMode && adaptive && magnify;
+
+    void ShowMouth(MouthInset inset, double seconds)
+    {
+        var index = (int)(seconds / Chunk);
+        var frame = (int)((seconds - index * Chunk) * 25);
+        var task = windows.GetValueOrDefault(index);
+        var sample = ShowDetail && task is { IsCompletedSuccessfully: true }
+            ? task.Result.At(frame) : null;
+        if (sample != null && cropFiles.TryGetValue(index, out var path))
+        {
+            if (cachedPath != path)
+            {
+                try
+                {
+                    using var input = new BinaryReader(File.OpenRead(path));
+                    cachedCrops = task!.Result.Samples.Select(_ =>
+                        Enumerable.Range(0, input.ReadByte()).Select(_ => input.ReadBytes(input.ReadInt32())).ToArray()).ToArray();
+                    cachedPath = path;
+                }
+                catch (IOException) { inset.Show(null); return; }
+            }
+            sample = sample with { Images = cachedCrops[frame / 5] };
+        }
+        inset.Show(sample, frame);
+    }
+
     (string Path, string Label, double Position)? experimentView;
 
     (double X, double Y)? focusArea;
@@ -18,32 +57,81 @@ public partial class Studio
     LipWord? displayed;
     bool displayedGuesses;
 
+    // Long clips keep only the currently displayed section of thumbnails in memory.
+    readonly Dictionary<int, string> cropFiles = [];
+    string? cachedPath;
+    byte[][][] cachedCrops = [];
+
+    void StoreCrops(int index, PlayerReading reading)
+    {
+        if (reading.Samples.Length == 0) return;
+        var path = Path.Combine(temp, $"mouth-{index}.bin");
+        using var output = new BinaryWriter(File.Create(path));
+        cropFiles[index] = path;
+        for (int i = 0; i < reading.Samples.Length; ++i)
+        {
+            var sample = reading.Samples[i];
+            output.Write((byte)sample.Images.Length);
+            foreach (var image in sample.Images)
+            {
+                output.Write(image.Length);
+                output.Write(image);
+            }
+            reading.Samples[i] = sample with { Images = [] };
+        }
+    }
+
     void ResetWindows()
     {
         pending.Cancel();
         pending.Dispose();
         pending = new();
         windows.Clear();
+        foreach (var path in cropFiles.Values)
+            try { File.Delete(path); } catch (IOException) { }
+        cropFiles.Clear();
+        cachedPath = null;
+        cachedCrops = [];
+        LiveMouth.Show(null);
+        StillMouth.Show(null);
         displayed = null;
     }
 
     void SetArea((double X, double Y)? area)
     {
         focusArea = area;
+        ClearArea.IsVisible = area != null;
         ResetWindows();
         Mark();
-        DrawWords();
+        BeginReading();
     }
 
     const int Chunk = 12;
-    readonly Dictionary<int, Task<LipWord[]>> windows = [];
+    readonly Dictionary<int, Task<PlayerReading>> windows = [];
     int WindowIndex => (int)(Seek.Value / Chunk);
     static readonly IBrush StableInk = Brush.Parse("#98F2C7"), ShakyInk = Brush.Parse("#FFCD77");
 
     void InitialiseReader()
     {
+        optionsOpen = lab;
+        More.Click += (_, _) => { optionsOpen = !optionsOpen; ShowOptions(); };
         LayoutReader();
         InitialiseLibrary();
+        Magnify.IsVisible = adaptive;
+        Magnify.Classes.Set("primary", magnify);
+        Magnify.Click += (_, _) =>
+        {
+            magnify = !magnify;
+            Magnify.Classes.Set("primary", magnify);
+            if (!magnify)
+            {
+                LiveMouth.Show(null);
+                StillMouth.Show(null);
+                if (!ShowMesh && !adaptive) meshTimer.Stop();
+            }
+            else if (timer.IsEnabled) meshTimer.Start();
+            else ShowMouth(StillMouth, Seek.Value);
+        };
         Details.Click += (_, _) =>
         {
             showGuesses = !showGuesses;
@@ -55,6 +143,7 @@ public partial class Studio
             Stop();
             displayed = null;
             StillMesh.Show(null, 0);
+            StillMouth.Show(null);
             readerMode = !readerMode;
             Report.IsVisible = false;
             Workbench.IsVisible = Open.IsEnabled = Samples.IsEnabled = true;
@@ -66,7 +155,8 @@ public partial class Studio
                 TurnPanel.IsVisible = false;
                 await ShowClip(clip.File, "SOURCE", current == clip.File ? Seek.Value : trial?.Start ?? 0);
             }
-            if (readerMode) DrawWords();
+            if (readerMode && clip != null && windows.Count == 0) BeginReading();
+            else if (readerMode) DrawWords();
             else
             {
                 if (experimentView is { } view)
@@ -98,23 +188,24 @@ public partial class Studio
         Workbench.ColumnDefinitions[1].Width = new(readerMode ? 0 : 355);
         Workbench.ColumnSpacing = readerMode ? 0 : 18;
         Experiment.Content = readerMode ? "Experiments" : "Back to player";
-        Legend.IsVisible = readerMode && clip != null;
+        ShowOptions();
+        Play.IsEnabled = !readerMode || clip != null && processing.IsCompleted && windows.Count > 0;
         Transport.IsVisible = Open.IsVisible = !readerMode || clip != null;
-        Sample.IsVisible = readerMode && Samples.ItemCount > 0;
+        Sample.IsVisible = readerMode && Samples.ItemCount > 0 && (lab || clip == null);
         Mark();
-        Notice.Text = "Press Play to read lips";
+        Notice.Text = "";
         Library.IsVisible = false;
         if (readerMode) DrawWords();
     }
 
-    Task<LipWord[]> ReadWindow(int index)
+    Task<PlayerReading> ReadWindow(int index)
     {
         if (windows.TryGetValue(index, out var cached)) return cached;
         var video = clip!;
         var area = focusArea;
         var start = index * Chunk;
         var end = Math.Min(start + Chunk, video.Duration);
-        if (end - start < .1) return windows[index] = Task.FromResult(Array.Empty<LipWord>());
+        if (end - start < .1) return windows[index] = Task.FromResult(PlayerReading.Empty);
         var useSample = sampleId != null && !video.Audio && start == 0 && end == video.Duration;
         var token = pending.Token;
         return windows[index] = Task.Run(async () =>
@@ -123,12 +214,12 @@ public partial class Studio
             try
             {
                 // The worker independently rejects anything except a single video stream.
-                if (useSample) return await reader.ReadAsync(video.File, area, token);
+                if (useSample) return await reader.InspectAsync(video.File, area, adaptive, token);
                 var folder = Directory.CreateTempSubdirectory("rml-silent-");
                 try
                 {
                     Lab.Prepare(video, new Trial(start, end), folder.FullName, inputOnly: true);
-                    return await reader.ReadAsync(Path.Combine(folder.FullName, "input.mp4"), area, token);
+                    return await reader.InspectAsync(Path.Combine(folder.FullName, "input.mp4"), area, adaptive, token);
                 }
                 finally { folder.Delete(true); }
             }
@@ -136,67 +227,92 @@ public partial class Studio
         }, token);
     }
 
-    async Task PlayReader()
+    void BeginReading()
     {
-        if (Seek.Value >= Seek.Maximum - .05) SetTime(0);
-        Library.IsVisible = false;
-        var index = WindowIndex;
-        Notice.Text = "Reading lips…";
-        Play.Content = "Reading…";
+        Experiment.IsEnabled = false;
+        PlayerError.IsVisible = false;
+        Play.IsEnabled = Seek.IsVisible = false;
+        Processing.IsVisible = true;
+        Details.IsVisible = EvidenceKey.IsVisible = false;
+        Notice.Text = "";
+        Processing.Value = 0;
+        Processing.IsIndeterminate = true;
+        Subtitle.IsVisible = false;
+        processing = ProcessVideo(pending.Token);
+    }
+
+    async Task ProcessVideo(CancellationToken token)
+    {
+        var count = (int)Math.Ceiling(clip!.Duration / Chunk);
         try
         {
-            if (ShowMesh) await Task.WhenAll(ReadWindow(index), EnsureMesh(index));
-            else await ReadWindow(index);
-            DrawWords();
-            await Start(false);
-            if ((index + 1) * Chunk < clip!.Duration)
+            for (int index = 0; index < count; ++index)
             {
-                _ = ReadWindow(index + 1);
-                if (ShowMesh) _ = EnsureMesh(index + 1);
+                var reading = await ReadWindow(index);
+                if (token.IsCancellationRequested) return;
+                if (count > 3) StoreCrops(index, reading);
+                Processing.IsIndeterminate = false;
+                Processing.Value = 100d * (index + 1) / count;
+            }
+            DrawWords();
+            Play.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            if (token.IsCancellationRequested) return;
+            Console.Error.WriteLine(ex);
+            PlayerError.Text = "Couldn’t read this video. Try another file.";
+            PlayerError.IsVisible = true;
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                Experiment.IsEnabled = true;
+                Processing.IsVisible = false;
+                Seek.IsVisible = true;
             }
         }
-        catch
-        {
-            windows.Remove(index);
-            Stop();
-            throw;
-        }
+    }
+
+    async Task PlayReader()
+    {
+        await processing;
+        if (!Play.IsEnabled) return;
+        if (Seek.Value >= Seek.Maximum - .05) SetTime(0);
+        Library.IsVisible = false;
+        await Start(false);
     }
 
     void AdvanceReader()
     {
+        if (!ShowMesh || Seek.Value >= Seek.Maximum) return;
         var index = WindowIndex;
-        if (Seek.Value >= Seek.Maximum) return;
-        if (ShowMesh && !meshes.ContainsKey(index)) _ = EnsureMesh(index);
-        if (!windows.TryGetValue(index, out var task) || !task.IsCompletedSuccessfully)
-        {
-            Stop();
-            _ = Guard(PlayReader);
-        }
-        else if ((index + 1) * Chunk < clip!.Duration)
-        {
-            _ = ReadWindow(index + 1);
-            if (ShowMesh && !meshes.ContainsKey(index + 1)) _ = EnsureMesh(index + 1);
-        }
+        if (!meshes.ContainsKey(index)) _ = EnsureMesh(index);
+        if ((index + 1) * Chunk < clip!.Duration && !meshes.ContainsKey(index + 1))
+            _ = EnsureMesh(index + 1);
     }
 
-    void DrawWords()
+    void DrawWords(double? playbackTime = null)
     {
-        var index = WindowIndex;
+        var time = playbackTime ?? Seek.Value;
+        var index = (int)(time / Chunk);
+        if (Processing.IsVisible && Processing.Value < 100) return;
         var ready = windows.TryGetValue(index, out var task) && task.IsCompletedSuccessfully;
-        LipWord[] words = ready ? task!.Result : [];
+        var reading = ready ? task!.Result : PlayerReading.Empty;
+        var words = reading.Words;
+        var seconds = time - index * Chunk;
+        var sample = reading.At((int)(seconds * 25));
+        if (!timer.IsEnabled) ShowMouth(StillMouth, Seek.Value);
         EvidenceKey.IsVisible = words.Length > 0;
-        Details.IsVisible = words.Any(w => w.Votes == 1);
+        Details.IsVisible = words.Any(w => w.Votes == 1 || w.Choice > 0);
         ClearArea.IsVisible = focusArea != null;
-        if (focusArea != null)
-            Notice.Text = !ready ? "Fixed area · Press Play" : words.Length == 0 ? "No reading in this area" : "Fixed area · Unverified";
-        else if (ready)
-            Notice.Text = words.Length == 0 ? "No clear reading. Pause and click a face." : "Silent · Unverified";
-        else if (clip != null) Notice.Text = "Press Play or click a face to focus";
-        var cue = VisualReview.Cue(words, Seek.Value - index * Chunk);
+        Notice.Text = sample?.State == "multiple" ? "Click a face" : "";
+        var cue = reading.Cue(seconds);
+
         Subtitle.IsVisible = LiveCaption.IsVisible = cue.Length > 0;
-        // VLC ticks at 10 Hz. Keep the existing text runs while the phrase is unchanged.
-        if (cue.Length > 0 && ReferenceEquals(displayed, cue[0]) && displayedGuesses == showGuesses) return;
+        // Keep the existing text runs while the phrase is unchanged.
+        if (ReferenceEquals(displayed, cue.FirstOrDefault()) && displayedGuesses == showGuesses && (cue.Length > 0 || Caption.Inlines!.Count == 0)) return;
         displayed = cue.FirstOrDefault();
         displayedGuesses = showGuesses;
         foreach (var label in new[] { Caption, LiveCaption })
@@ -210,9 +326,11 @@ public partial class Studio
                 gap = hide;
                 var text = hide ? "…" : word.Word.ToLowerInvariant();
                 if (text == "i" || text.StartsWith("i'") || word == words[0]) text = char.ToUpperInvariant(text[0]) + text[1..];
+                if (word.Choice > 0)
+                    text = showGuesses ? $"[{text} / {word.Selected.ToLowerInvariant()}]" : $"[{word.Selected.ToLowerInvariant()}]";
                 label.Inlines.Add(new Run((word == cue[0] ? "" : " ") + text)
                 {
-                    Foreground = word.Strong ? StableInk : ShakyInk
+                    Foreground = word.Strong && word.Choice is not > 0 ? StableInk : ShakyInk
                 });
             }
         }

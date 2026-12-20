@@ -22,6 +22,11 @@ public static class VisualReview
     internal static LipWord[] Parse(string json)
     {
         var words = JsonSerializer.Deserialize<LipWord[]>(json) ?? throw new InvalidDataException("No evidence returned.");
+        return Validate(words);
+    }
+
+    internal static LipWord[] Validate(LipWord[] words)
+    {
         if (words.Any(w => w.Frame < 0 || w.RegionStart < 0 || w.RegionEnd <= w.RegionStart || w.Strength is < 0 or > 1.001 || w.Options.Length == 0 || w.Options[0] != w.Word || w.Votes is < 1 or > 3 ||
                         w.Choice is < -1 || w.Choice >= w.Options.Length))
             throw new InvalidDataException("Invalid review choice.");

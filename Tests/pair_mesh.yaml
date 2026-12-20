@@ -3,6 +3,10 @@ default_delay: 350
 actions:
   - type: Wait
     value: "1200"
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 120000
   - type: Click
     target: "name=Mesh"
   - type: Wait

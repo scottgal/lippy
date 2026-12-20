@@ -21,6 +21,7 @@ internal static class MacSetup
         Environment.SetEnvironmentVariable("PYTHONNOUSERSITE", "1");
         string marker = Path.Combine(Root, ".ready");
         string[] required = ["bin/ffmpeg", "bin/ffprobe", ".venv/bin/python", "workers/visual_review.py",
+            "models/profile/head.onnx", "models/profile/pose.onnx", "models/profile/marks.onnx", "workers/visibility.py", "workers/context_review.py",
             "models/visual/lipread_ctc.int8.onnx", "models/face_landmarker.task", ".runtime/VLC.app/Contents/MacOS/lib/libvlc.dylib"];
         if (File.Exists(marker) && required.All(name => File.Exists(Path.Combine(Root, name))))
         {
@@ -47,7 +48,7 @@ internal static class MacSetup
                     new TextBlock { Text = "Set up lippy", FontSize = 26, FontWeight = FontWeight.Bold },
                     new TextBlock { Text = "The Auto-AVSR model is for non-commercial research only. Review its terms before installing.",
                         TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = "Download Python, video tools and visual models to this Mac. Your recordings stay on your device.",
+                    new TextBlock { Text = "Download Python, video tools, head pose, mouth visibility and lip reading models to this Mac. Recordings stay on this Mac. If installed, local Ollama uses Gemma 4 E2B to check wording.",
                         TextWrapping = TextWrapping.Wrap },
                     status, progress,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { install, terms } }

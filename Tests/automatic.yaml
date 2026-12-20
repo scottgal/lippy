@@ -1,0 +1,44 @@
+name: automatic
+default_delay: 120
+actions:
+  - type: Expect
+    target: "name=Processing"
+    matcher: IsVisible
+    timeout: 10000
+  - type: Expect
+    target: "name=Play"
+    matcher: IsDisabled
+  - type: Screenshot
+    value: loading
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 90000
+  - type: Screenshot
+    value: ready
+  - type: Screenshot
+    target: Header
+    value: header
+  - type: Screenshot
+    target: Transport
+    value: controls
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=Subtitle"
+    matcher: IsVisible
+    timeout: 10000
+  - type: Wait
+    value: "4050"
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "700"
+  - type: Screenshot
+    value: paused
+  - type: Click
+    target: "name=More"
+  - type: Click
+    target: "name=Details"
+  - type: Screenshot
+    value: options

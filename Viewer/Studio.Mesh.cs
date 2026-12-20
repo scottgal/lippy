@@ -21,8 +21,9 @@ public partial class Studio
                 try
                 {
                     await LoadFile(fixture, null);
+                    await processing;
                     SetMesh(true);
-                    await Task.WhenAll(MapFaces(0),MapFaces(1),ReadWindow(1));
+                    await Task.WhenAll(MapFaces(0),MapFaces(1),ReadWindow(0),ReadWindow(1));
                     SetTime(11.2);
                     await Preview();
                     await Start(false);
@@ -56,7 +57,7 @@ public partial class Studio
 #endif
         meshTimer.Tick += (_, _) =>
         {
-            if (player == null || !ShowMesh) return;
+            if (player == null || !(ShowMesh || readerMode && adaptive)) return;
             // VLC updates its time less often than the 25 fps landmark track.
             var now = player.Time;
             if (now != lastTime)
@@ -65,7 +66,9 @@ public partial class Studio
                 meshClock.Restart();
             }
             var time = Math.Max(playbackStart, (now + Math.Min(300, meshClock.ElapsedMilliseconds)) / 1000d);
-            ShowFrame(LiveMesh, time);
+            if (ShowMesh) ShowFrame(LiveMesh, time);
+            if (ShowDetail) ShowMouth(LiveMouth, time);
+            if (readerMode && adaptive) DrawWords(time);
         };
         MeshOpacity.ValueChanged += (_, _) => SetOpacity();
         SetOpacity();
@@ -93,7 +96,7 @@ public partial class Studio
         Mesh.Classes.Set("primary", on);
         if (!on)
         {
-            meshTimer.Stop();
+            if (!adaptive || !readerMode) meshTimer.Stop();
             StillMesh.Show(null, 0);
             LiveMesh.Show(null, 0);
         }

@@ -149,7 +149,7 @@ class Reader:
         text, peaks, _ = self.details(crops)
         return text, peaks
 
-    def details(self,crops):
+    def details(self,crops,alternatives=None):
         # Split evenly to stay below the limited positional encoding table.
         texts=[]
         peaks=[]
@@ -164,6 +164,14 @@ class Reader:
                 if idx in (0,len(self.tokens)-1) or (frame and idx==ids[frame-1]):continue
                 piece=self.tokens[idx]
                 if piece.startswith("▁") or first:
+                    if alternatives is not None and piece.startswith("▁") and values[frame,idx] < -.16:
+                        from context_review import GRAMMAR
+                        if piece[1:] in GRAMMAR:
+                            row = values[frame]
+                            others = [self.tokens[j][1:] for j in row.argsort()[-2:-5:-1]
+                                      if row[j] >= row[idx]-2 and self.tokens[j].startswith("▁")
+                                      and self.tokens[j][1:] in GRAMMAR]
+                            alternatives[offset+frame] = (piece[1:], others)
                     peaks.append(offset+frame)
                     strengths.append(1.)
                     first=False

@@ -54,6 +54,7 @@ public partial class Studio
             foreach (var chapter in chapters)
             {
                 var lines = chapter.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                if (!lab && lines[0] is "Set up a trial" or "Compare readings" or "Check a prediction" or "Compare voices (source build)") continue;
                 var button = new Button
                 {
                     Name = $"Topic{Topics.Children.Count + 1}",

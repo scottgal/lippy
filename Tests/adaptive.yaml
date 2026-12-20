@@ -1,0 +1,42 @@
+name: adaptive
+default_delay: 300
+actions:
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 90000
+  - type: Click
+    target: "name=More"
+  - type: Click
+    target: "name=Magnify"
+  - type: Click
+    target: "name=Play"
+  - type: Expect
+    target: "name=StillMouth"
+    matcher: IsVisible
+    timeout: 45000
+  - type: Wait
+    value: "1400"
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "700"
+  - type: Expect
+    target: "name=StillMouth"
+    matcher: IsVisible
+    timeout: 5000
+  - type: Screenshot
+    value: reading
+  - type: Click
+    target: "name=Magnify"
+  - type: Screenshot
+    value: hidden
+  - type: Click
+    target: "name=Magnify"
+  - type: Expect
+    target: "name=StillMouth"
+    matcher: IsVisible
+  - type: Screenshot
+    target: StillMouth
+    padding: 5
+    value: crop

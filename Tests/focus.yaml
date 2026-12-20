@@ -3,6 +3,10 @@ default_delay: 350
 actions:
   - type: Wait
     value: "1400"
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 120000
   - type: MouseMove
     x: 763
     y: 316
@@ -16,6 +20,10 @@ actions:
     target: "name=ClearArea"
     matcher: IsVisible
     timeout: 3000
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 90000
   - type: Screenshot
     value: selected
   - type: Click

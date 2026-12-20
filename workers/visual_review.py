@@ -32,16 +32,21 @@ def align(words,other):
     return [" ".join(reversed(group)) for group in slots]
 
 
-def evidence(reader,video,interpolation=cv2.INTER_LINEAR,retry=False,focus=None):
+def video_stream(video):
     streams=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_type,r_frame_rate,avg_frame_rate","-of","json",video]))["streams"]
     if [s["codec_type"] for s in streams]!=["video"]:
         raise ValueError("Review requires a video-only stream")
+    return streams[0]
+
+
+def evidence(reader,video,interpolation=cv2.INTER_LINEAR,retry=False,focus=None):
+    stream = video_stream(video)
     if focus is not None:
         from focus import read_focus
         import tempfile
         if len(focus)!=2 or not all(0<=v<=1 for v in focus):
             raise ValueError("Expected normalized video coordinates")
-        if streams[0]["r_frame_rate"]==streams[0]["avg_frame_rate"]=="25/1":
+        if stream["r_frame_rate"]==stream["avg_frame_rate"]=="25/1":
             return read_focus(reader,video,*focus,read_patches),None
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/"focus.mp4"
@@ -54,7 +59,8 @@ def evidence(reader,video,interpolation=cv2.INTER_LINEAR,retry=False,focus=None)
 
 
 def read_patches(reader,patches):
-    centre,peaks,strengths=reader.details(patches[:,4:92,4:92])
+    alternatives = {} if getattr(reader, "contextual", False) is True else None
+    centre,peaks,strengths=reader.details(patches[:,4:92,4:92], alternatives)
     words=centre.split()
     if not words:return []
     variants=[align(words,reader.infer(patches[:,y:y+88,4:92])[0].split()) for y in (1,7)]
@@ -65,6 +71,9 @@ def read_patches(reader,patches):
         frame=peaks[i] if len(peaks)==len(words) else round((i+.5)*len(patches)/len(words))
         entries.append(dict(Word=word,Frame=frame,Options=list(dict.fromkeys(choices)),Votes=choices.count(word),
                             Strength=strengths[i] if len(strengths)==len(words) else 0.))
+    if alternatives and len(peaks) == len(words):
+        from context_review import add_alternatives
+        add_alternatives(entries, alternatives)
     return entries
 
 
@@ -107,13 +116,58 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("Local-only review does not follow redirects")
 
 
+def adaptive(reader, video, focus):
+    import tempfile
+    from visibility import Visibility, readable_spans, STRIDE
+
+    video_stream(video)
+    if focus is not None and (len(focus) != 2 or not all(0 <= v <= 1 for v in focus)):
+        raise ValueError("Expected normalized video coordinates")
+    if not hasattr(reader, "visibility"):
+        reader.visibility = Visibility()
+    samples = reader.visibility.scan(video, focus)
+    words = []
+    # Decode each supported span independently. No hidden frames enter the
+    # recogniser between spans. Keep the original path for clear clips.
+    for start, end in readable_spans(samples):
+        with tempfile.TemporaryDirectory() as folder:
+            path = video
+            if start or end < len(samples)*STRIDE:
+                path = Path(folder)/"visible.mp4"
+                subprocess.run(["ffmpeg","-v","error","-ss",str(start/25),"-i",video,
+                                "-t",str((end-start)/25),"-map","0:v:0","-an","-map_metadata","-1",
+                                "-vf","fps=25","-crf","12",path],check=True)
+            try:
+                entries, _ = evidence(reader, path, retry=True, focus=focus)
+            except ValueError as error:
+                if not str(error).startswith("Multiple prominent faces"):
+                    raise
+                continue
+            for word in entries:
+                word["Frame"] += start
+                word["RegionStart"] = start + word.get("RegionStart", 0)
+                word["RegionEnd"] = min(end, start + word.get("RegionEnd", end-start))
+                if word["RegionStart"] <= word["Frame"] < word["RegionEnd"]:
+                    words.append(word)
+    return {"Words": words, "Samples": samples}
+
+
 def serve(reader):
-    # Only accept video paths and optional coordinates. No context or audio mode.
+    import os
+    from context_review import rerank
+    client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     for line in sys.stdin:
         try:
             request = json.loads(line)
-            entries, _ = evidence(reader, Path(request["video"]), retry=True, focus=request.get("focus"))
-            response = json.dumps(entries, allow_nan=False)
+            path, focus = Path(request["video"]), request.get("focus")
+            reader.contextual = request.get("context") is True and os.getenv("RML_CONTEXT") != "0"
+            if request.get("adaptive"):
+                result = adaptive(reader, path, focus)
+            else:
+                result, _ = evidence(reader, path, retry=True, focus=focus)
+            if reader.contextual:
+                rerank(result["Words"] if isinstance(result, dict) else result, client)
+            response = json.dumps(result, allow_nan=False)
         except Exception as error:
             response = json.dumps({"error": str(error)})
         print(response, flush=True)

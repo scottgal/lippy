@@ -4,7 +4,7 @@
 
 Drop a video or animated GIF into the player, or choose Open video. Use recordings you have permission to analyse. For a first try, look for one person facing the camera, with their eyes, nose and lips in view.
 
-![Player header with Samples, Open video, Experiments and the question mark](header.png)
+![Open video, viewing options and help](header.png)
 
 ### Animated GIFs
 
@@ -18,7 +18,7 @@ Select Samples, choose NASA · Roman telescope and pick clip 000. Select Open sa
 
 ### Press Play
 
-You’ll see silent video with a suggested reading. The first few seconds may take a moment to prepare. Pause to inspect a frame, or drag the blue dot to a different point and press Play again.
+The player reads the video automatically. When Play turns purple, press it to watch with coloured subtitles. Pause to inspect a frame, or drag the blue dot to a different point and press Play again.
 
 ![Play button, position slider and elapsed and total time](controls.png)
 
@@ -28,7 +28,7 @@ Open this guide with ? or F1. Done or Escape returns to your clip. Playback stay
 
 ## Read the colours
 
-The player compares three slightly different views of the mouth. Green means all three agree and the model gave strong scores to the parts of that word. Amber means weaker evidence. Even a green word can be wrong.
+Choose ••• for viewing options. The player compares three slightly different views of the mouth. Green means all three agree and the model gave strong scores to the parts of that word. Amber means weaker evidence. Even a green word can be wrong.
 
 ![Evidence key with Show guesses and Face mesh](key.png)
 
@@ -44,13 +44,25 @@ Choose Show guesses to see the original suggestions in amber. Hide guesses puts 
 
 In this example the speaker’s reference caption includes “send it down to Florida”. The reader missed “Florida” and repeated “for”. Revealing a guess gives you more to inspect, without making it more reliable.
 
+### Why is a word in brackets?
+
+An amber word like [on] is a context guess. When local Ollama has Gemma 4 E2B, lippy asks which of the visual alternatives fits the sentence. Choose Show guesses to compare [in / on]. The first word is the original reading. Brackets never mean the speaker’s words have been verified.
+
+### Lip detail
+
+Choose ••• and then Lip detail. The small window follows the mouth during playback. Pause or drag the timeline to inspect a frame. Choose Lip detail to hide or show the window. Hiding it keeps the same visibility checks.
+
+![Magnified mouth with a front view label](mouth.png)
+
+Side view means you can inspect the lips but lippy will leave the subtitles blank. It also pauses readings when the mouth is too small, covered or hard to track. Subtitles can resume after a steady, clearer view. A front view alone cannot confirm the words.
+
 ## Choose a face
 
-Pause and click near the centre of a face. The green square marks the fixed area where the centre of the face should stay. The reader uses a wider crop to see the whole face. It stays in the same place after a camera cut. Pause and click again if the speaker moves, or choose Clear area to return to automatic reading. Changing the area clears the previous subtitles. A different person entering the square can produce words too.
+Choose •••, pause and click near the centre of a face. The green square marks the fixed area where the centre of the face should stay. The reader uses a wider crop to see the whole face. It stays in the same place after a camera cut. Pause and click again if the speaker moves, or choose Clear area to return to automatic reading. Changing the area clears the previous subtitles. A different person entering the square can produce words too.
 
 ## Face mesh
 
-Choose Face mesh to trace visible faces. The blue-green lines follow facial landmarks. The coral outlines follow the inner and outer lips.
+Choose ••• and then Face mesh to trace visible faces. The blue-green lines follow facial landmarks. The coral outlines follow the inner and outer lips.
 
 ![Close-up of a face with the mesh and lip contours on the NASA sample](mesh.png)
 
@@ -126,9 +138,9 @@ Neither the voices nor the Whisper transcript feed the silent reader.
 
 Try a closer, brighter shot of a single face. A profile, microphone, mask, cutaway or several moving mouths can leave too little evidence. A missing caption does not prove silence.
 
-### Playback pauses
+### Play is grey
 
-The app reads ahead in 12-second sections. The next section may need time to finish. Hide mesh to skip drawing the extra video layer.
+The timeline fills while the player reads the video. Longer videos take more time. You can open another file at any point.
 
 ### A video will not open
 
@@ -136,6 +148,6 @@ Try a local MP4 with a known duration. In a source build, check that FFmpeg, ffp
 
 ### Models or samples are missing
 
-The standalone Mac release includes silent visual trials. Use Open video with your own recordings. The Samples menu, Gemma and separate audio experiments require the source build. First-run setup installs video tools and visual models under ~/Library/Application Support/lippy.
+Use Open video with your own recordings. The Samples menu is available in the source build. First-run setup installs video tools and visual models under ~/Library/Application Support/lippy.
 
 For a source build, keep the development Mac app inside the project folder. The viewer uses the local Python environment, models and samples there. The project README has the setup steps. The visual model is for non-commercial research.

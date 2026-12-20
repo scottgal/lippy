@@ -19,7 +19,7 @@ public partial class Studio : Window
     static readonly string SamplesDir = Path.Combine(Root, "data", "samples");
     string? sampleId;
     readonly string temp = Directory.CreateTempSubdirectory("rml-").FullName;
-    readonly Journal journal;
+    readonly Lazy<Journal> journal;
     readonly List<Reading> readings = [];
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     LibVLC? vlc;
@@ -39,6 +39,7 @@ public partial class Studio : Window
     internal Studio(string? initialVideo)
     {
         InitializeComponent();
+        if (lab) { Width = 1190; Height = 820; MinWidth = 970; MinHeight = 690; }
 #if LIPPY_MAC
         CompareAudio.IsVisible = ContextReview.IsVisible = false;
 #endif
@@ -54,8 +55,11 @@ public partial class Studio : Window
 #if DEBUG
         if (Environment.GetEnvironmentVariable("RML_FIXTURE") != null || Environment.GetCommandLineArgs().Contains("--ux-test")) home = temp;
 #endif
-        Directory.CreateDirectory(home);
-        journal = new(Path.Combine(home, "trials.sqlite"));
+        journal = new(() =>
+        {
+            Directory.CreateDirectory(home);
+            return new Journal(Path.Combine(home, "trials.sqlite"));
+        });
         Options(AudioModel, "Tiny", "Base", "Base + beam", "File…");
         Options(Pixels, "Native", "512", "256", "128", "64", "32", "16", "8");
         Options(Frames, "Native", "60", "30", "25", "15", "10", "5");
@@ -111,7 +115,7 @@ public partial class Studio : Window
         });
         Seek.ValueChanged += async (_, _) =>
         {
-            if (readerMode) DrawWords();
+            if (readerMode && !(updating && adaptive && timer.IsEnabled)) DrawWords();
             UpdateClock();
             UpdateActive();
             if (updating || clip == null) return;
@@ -125,6 +129,7 @@ public partial class Studio : Window
         });
         Screen.PointerPressed += (_, e) =>
         {
+            if (readerMode && (!optionsOpen || Processing.IsVisible)) return;
             if (timer.IsEnabled || (!readerMode && !Settings.IsEnabled) || Screen.Source == null) return;
             var box = ImageBounds();
             var point = e.GetPosition(Screen);
@@ -145,7 +150,7 @@ public partial class Studio : Window
         Commit.Click += async (_, _) => await Guard(() =>
         {
             committed = Guess.Text?.Trim() ?? "";
-            journal.Commit(id, clip!, trial!, readings, committed, speakers);
+            journal.Value.Commit(id, clip!, trial!, readings, committed, speakers);
             Cubic.IsEnabled = ContextReview.IsEnabled = Review.IsEnabled = false;
             Methods.IsVisible = false;
             AudioModel.IsEnabled = false;
@@ -168,7 +173,7 @@ public partial class Studio : Window
             var truth = (await File.ReadAllTextAsync(path)).Trim();
             var rates = Lab.Score(truth, committed);
             var comparisons = readings.ToDictionary(r => r.Source, r => Lab.Score(truth, r.Text));
-            journal.Record(id, rates, comparisons);
+            journal.Value.Record(id, rates, comparisons);
             Score.Text = rates.Wer == null ? (rates.FalseSpeech ? "Silent reference · false speech" : "Silent reference · correct abstention") :
                 $"WER {rates.Wer:P1}   /   CER {rates.Cer:P1}   ·   {truth}";
             if (comparisons.Count > 0)
@@ -214,6 +219,30 @@ public partial class Studio : Window
             };
 #endif
 #if DEBUG
+        if (Environment.GetEnvironmentVariable("RML_VISIBILITY_TEST") is string testClip)
+            Opened += async (_, _) =>
+            {
+                try
+                {
+                    magnify = true;
+                    await LoadFile(testClip, null);
+                    await PlayReader();
+                    await Task.Delay(1400);
+                    if (!LiveMouth.HasImage || !LiveMouth.IsEffectivelyVisible || LiveMouth.Bounds.Width < 190)
+                        throw new Exception("No live mouth image");
+                    Stop();
+                    foreach (var (at, expected) in new[] { (4.2, false), (7.3, true), (1.1, true), (5.2, false) })
+                    {
+                        SetTime(at);
+                        await Preview();
+                        if (StillMouth.HasImage != expected || (!expected && Subtitle.IsVisible))
+                            throw new Exception($"Incorrect inset or subtitle at {at}");
+                        Console.WriteLine($"{at}s: {StillMouth.Caption}, image={StillMouth.HasImage}, cue={Subtitle.IsVisible}");
+                    }
+                }
+                catch (Exception ex) { Console.Error.WriteLine(ex); Environment.ExitCode = 1; }
+                finally { Close(); }
+            };
         if (Environment.GetEnvironmentVariable("RML_FIXTURE") is string sample)
             Opened += async (_, _) =>
             {
@@ -257,6 +286,8 @@ public partial class Studio : Window
         {
             pending.Cancel();
             reader.Dispose();
+            StillMouth.Show(null);
+            LiveMouth.Show(null);
             Video.MediaPlayer = null;
             player?.Dispose();
             vlc?.Dispose();
@@ -280,7 +311,11 @@ public partial class Studio : Window
                 OpenError.Text = ex is GifException ? ex.Message : "Couldn’t open this video. Try a different file or a sample.";
                 OpenError.IsVisible = true;
             }
-            else if (readerMode) Notice.Text = ex is GifException ? ex.Message : "Couldn’t read this video. See the user guide for help.";
+            else if (readerMode)
+            {
+                PlayerError.Text = ex is GifException ? ex.Message : "Couldn’t open this video. Try another file.";
+                PlayerError.IsVisible = true;
+            }
         }
         finally { IsEnabled = true; }
     }
@@ -334,6 +369,7 @@ public partial class Studio : Window
             catch (IOException) { /* Retry with the temporary directory on close. */ }
         }
         ++request;
+        optionsOpen = lab;
         showGuesses = false;
         Details.Content = "Show guesses";
         sampleId = name;
@@ -349,7 +385,14 @@ public partial class Studio : Window
         To.Value = Math.Min(name != null ? 30 : 10, To.Maximum);
         x = y = .5;
         Zoom.Value = 1;
-        await NewTrial();
+        if (readerMode && !lab)
+        {
+            Empty.IsVisible = false;
+            Play.IsEnabled = false;
+            await ShowClip(clip.File, "SOURCE");
+        }
+        else await NewTrial();
+        if (readerMode) BeginReading();
     }
     void UpdatePrediction()
     {
@@ -426,6 +469,7 @@ public partial class Studio : Window
         var info = path == clip!.File ? clip : await Task.Run(() => Lab.Probe(path));
         current = path;
         Transport.IsEnabled = true;
+        if (!readerMode) Play.IsEnabled = true;
         Badge.Text = label + "  /  MUTED";
         updating = true;
         Seek.Maximum = info.Duration;
@@ -455,6 +499,8 @@ public partial class Studio : Window
             Screen.Source = new Bitmap(image);
             old?.Dispose();
             ShowFrame(StillMesh, at);
+            if (readerMode) DrawWords();
+            ShowMouth(StillMouth, at);
             Mark();
         }
         catch (Exception ex) { if (ticket == request) Status.Text = ex.Message; }
@@ -591,14 +637,25 @@ public partial class Studio : Window
             if (OperatingSystem.IsMacOS())
                 SetNativeEnvironment("VLC_PLUGIN_PATH", Path.GetFullPath(Path.Combine(lib!, "..", "plugins")), 1);
             Core.Initialize(lib);
-            vlc = new LibVLC("--no-video-title-show", "--no-sub-autodetect-file");
-            player = new MediaPlayer(vlc);
-            Video.MediaPlayer = player;
+#if DEBUG
+            if (Environment.GetCommandLineArgs().Any(a => a.StartsWith("--ux-", StringComparison.Ordinal)))
+            {
+                // Exercise VLC timing without a desktop window or audio device.
+                vlc = new LibVLC("--vout=dummy", "--aout=dummy", "--no-video-title-show", "--no-sub-autodetect-file");
+                player = new MediaPlayer(vlc);
+            }
+            else
+#endif
+            {
+                vlc = new LibVLC("--no-video-title-show", "--no-sub-autodetect-file");
+                player = new MediaPlayer(vlc);
+                Video.MediaPlayer = player;
+            }
         }
         ++request;
         await EnsureMesh(WindowIndex);
         var path = current;
-        Video.IsVisible = true;
+        Video.IsVisible = Video.MediaPlayer != null;
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         using var media = new Media(vlc!, path, FromType.FromPath);
         media.AddOption(":no-spu");
@@ -613,10 +670,11 @@ public partial class Studio : Window
         Play.Content = "Ⅱ  Pause";
         Target.IsVisible = false;
         timer.Start();
-        if (ShowMesh)
+        if (ShowMesh || readerMode && adaptive)
         {
             lastTime = -1;
             ShowFrame(LiveMesh, at);
+            ShowMouth(LiveMouth, at);
             meshTimer.Start();
         }
     }
@@ -626,6 +684,7 @@ public partial class Studio : Window
         timer.Stop();
         meshTimer.Stop();
         LiveMesh.Show(null, 0);
+        LiveMouth.Show(null);
         if (!readerMode) { LiveCaption.Text = Guess.Text; LiveCaption.IsVisible = Subtitle.IsVisible; }
         // VLC may wait for the native view to release a frame on the UI thread.
         if (wasPlaying && player != null) stopped = Task.Run(player.Stop);

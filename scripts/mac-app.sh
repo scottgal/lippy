@@ -13,7 +13,7 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>lippy</string>
 <key>CFBundleIdentifier</key><string>local.lippy.viewer</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleShortVersionString</key><string>0.2.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>lippy</string>
 <key>NSHighResolutionCapable</key><true/>

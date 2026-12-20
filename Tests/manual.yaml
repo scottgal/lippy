@@ -21,6 +21,10 @@ actions:
     target: Header
     padding: 6
     value: header
+  - type: Expect
+    target: "name=Play"
+    matcher: IsEnabled
+    timeout: 120000
   - type: Click
     target: "name=Play"
   - type: Expect

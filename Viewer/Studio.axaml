@@ -1,11 +1,12 @@
 <Window xmlns:local="using:ReadMyLips" xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- x:Class="ReadMyLips.Studio" Title="lippy" Background="#101116" Width="1190" Height="820" MinWidth="970" MinHeight="690">
+ x:Class="ReadMyLips.Studio" Title="lippy" Background="#101116" Width="1024" Height="710" MinWidth="640" MinHeight="460">
  <Window.Styles>
   <Style Selector="TextBlock"><Setter Property="Foreground" Value="#F4F3FA"/></Style>
   <Style Selector="TextBlock.note"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#ADAFC2"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
   <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="LetterSpacing" Value="1.5"/><Setter Property="Foreground" Value="#BDABFF"/></Style>
   <Style Selector="Button"><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="14,10"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="Cursor" Value="Hand"/></Style>
   <Style Selector="Button.primary"><Setter Property="Background" Value="#C3AAFF"/><Setter Property="Foreground" Value="#170F25"/><Setter Property="FontWeight" Value="Bold"/></Style>
+  <Style Selector="Button.primary:disabled"><Setter Property="Background" Value="#30313B"/><Setter Property="Foreground" Value="#858799"/></Style>
   <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="CornerRadius" Value="7"/></Style>
  </Window.Styles>
  <Grid>
@@ -16,6 +17,7 @@
     <TextBlock Margin="8,0" Text="lippy" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </StackPanel>
    <Button Grid.Column="6" x:Name="Help" VerticalContentAlignment="Center" Content="?" FontSize="17" FontWeight="SemiBold" Padding="0" Width="32" Height="32" VerticalAlignment="Center" CornerRadius="16" AutomationProperties.Name="User guide" ToolTip.Tip="User guide (F1)"/>
+   <Button Grid.Column="5" x:Name="More" Background="Transparent" Content="•••" AutomationProperties.Name="Viewing options" ToolTip.Tip="Viewing options"/>
    <Button Grid.Column="5" x:Name="Experiment" Background="Transparent" Foreground="#BCBDD0" Content="Experiments"/>
    <Button Grid.Column="3" x:Name="Sample" Content="Samples" Background="Transparent"/>
    <Button Grid.Column="1" x:Name="Compare" Content="Benchmarks" HorizontalAlignment="Left"/>
@@ -32,11 +34,13 @@
    <Grid RowDefinitions="*,Auto,Auto,Auto" RowSpacing="8">
     <Border Background="#08090C" CornerRadius="16" ClipToBounds="True">
      <Grid>
-      <Image x:Name="Screen" Stretch="Uniform" Cursor="Cross"/>
+      <Image x:Name="Screen" Stretch="Uniform"/>
       <local:FaceOverlay x:Name="StillMesh" IsHitTestVisible="False"/>
+      <local:MouthInset x:Name="StillMouth"/>
       <vlc:VideoView x:Name="Video" IsVisible="False">
        <Grid IsHitTestVisible="False">
         <local:FaceOverlay x:Name="LiveMesh"/>
+        <local:MouthInset x:Name="LiveMouth"/>
         <TextBlock x:Name="LiveCaption" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="#DA000000" Margin="24" Padding="14,7" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3"/>
        </Grid>
       </vlc:VideoView>
@@ -57,10 +61,12 @@
      </Grid>
     </Border>
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" x:Name="Transport" IsEnabled="False">
-     <Button x:Name="Play" Classes="primary" Width="104" Content="▶  Play"/>
+     <Button x:Name="Play" IsEnabled="False" Classes="primary" Width="104" Content="▶  Play"/>
+     <ProgressBar x:Name="Processing" IsVisible="False" Grid.Column="1" Height="4" VerticalAlignment="Center" Foreground="#C3AAFF" AutomationProperties.Name="Reading video"/>
      <Slider Grid.Column="1" x:Name="Seek" AutomationProperties.Name="Video position" Minimum="0" Maximum="1"/>
      <TextBlock Grid.Column="2" x:Name="Time" VerticalAlignment="Center" Text="00:00" Foreground="#C9CADA" FontSize="13"/>
     </Grid>
+    <TextBlock x:Name="PlayerError" Grid.Row="2" IsVisible="False" Foreground="#FFCD77"/>
     <StackPanel Grid.Row="2" x:Name="TurnPanel" Spacing="6" IsVisible="False">
      <Grid ColumnDefinitions="*,Auto">
       <TextBlock x:Name="Summary" Classes="label"/>
@@ -173,6 +179,7 @@
     <TextBlock Foreground="#FFCD77" Text="●  Uncertain" ToolTip.Tip="Lower evidence or disagreement between crops. An ellipsis hides a guess."/>
    </StackPanel>
    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+    <Button x:Name="Magnify" Content="Lip detail" VerticalAlignment="Center" Padding="12,7" ToolTip.Tip="Show or hide the tracked mouth crop"/>
     <Slider x:Name="MeshOpacity" Width="94" Height="50" Margin="0,-10" Minimum="0" Maximum="100" Value="85" SmallChange="5" LargeChange="10"
             IsVisible="False" VerticalAlignment="Center" AutomationProperties.Name="Wireframe opacity" ToolTip.Tip="Wireframe opacity"/>
     <Button x:Name="Mesh" VerticalAlignment="Center" Content="Face mesh" Padding="12,7" ToolTip.Tip="Overlay facial landmarks and lip contours"/>

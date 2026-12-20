@@ -13,6 +13,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.3.22" />
     <PackageReference Include="LibVLCSharp.Avalonia" Version="3.10.2" />
     <PackageReference Include="Mostlylucid.Avalonia.UITesting" Version="1.7.1" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.22" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.22" />
   </ItemGroup>
   <PropertyGroup Condition="'$(LippyMac)' == 'true'">
@@ -24,6 +25,6 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(LippyMac)' == 'true'">
     <EmbeddedResource Include="../workers/*.py" LogicalName="payload.workers/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Mac/install.sh;Mac/requirements.txt" LogicalName="payload.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Mac/install.sh;Mac/requirements.txt;Mac/profile.sh" LogicalName="payload.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

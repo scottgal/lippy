@@ -1,10 +1,10 @@
 # lippy
 
-A local Avalonia lip-reading workbench. New trials default to silent video. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
+A local Avalonia player for silent lip reading. Open a video and press Play when it turns purple. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
 
-Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 13 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
+Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 14 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
 
-For a wide shot, pause and click a face to restrict reading to a fixed area. Choose **Clear area** to reset it. This experimental mode cannot identify speakers across cuts. On five development clips from one event it made 78 edits against 102 unverified caption words (76.5% WER). A listener, a masked face and an empty area each produced zero words in three spot checks. Reproduce with `PYTHONPATH=workers .venv/bin/python scripts/focus_trial.py` after preparing the Starmer and Canada samples.
+For a wide shot, choose **•••**, pause and click a face to restrict reading to a fixed area. Choose **Clear area** to reset it. This experimental mode cannot identify speakers across cuts. On five development clips from one event it made 78 edits against 102 unverified caption words (76.5% WER). A listener, a masked face and an empty area each produced zero words in three spot checks. Reproduce with `PYTHONPATH=workers .venv/bin/python scripts/focus_trial.py` after preparing the Starmer and Canada samples.
 
 ## Download for Mac · Apple Silicon
 
@@ -26,6 +26,7 @@ cd lippy
 python3.11 -m venv .venv
 .venv/bin/python -m pip install mediapipe==1.5.0 opencv-contrib-python==5.1.0.95
 bash scripts/visual.sh
+bash Viewer/Mac/profile.sh
 curl -fL https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o models/face_landmarker.task
 dotnet run --project Viewer
 ```
@@ -40,15 +41,15 @@ Copyright © 2026 lippy contributors. Project code is licensed under the [GNU Af
 
 ### Create the standalone Mac release
 
-On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.1.1-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
+On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.2.0-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
 
 ## Play a video
 
 For local development on macOS, run `scripts/mac-app.sh` after setup to build **lippy.app** in the project folder. Open it in Finder. Keep the app in that folder so it can find the local Python workers, weights, sample library and VLC. Rebuild it after code changes. To preload a file from the project root, use `open "lippy.app" --args "$PWD/data/samples/video/roman-000.mp4"`.
 
-Install the visual model below, then choose **Samples → Open sample → Play** or **Open video → Play**. The player buffers silent 12-second sections and reads ahead. Playback may pause for the next section. Seeking reuses completed sections until another file opens. Timings are approximate and words can be lost at section boundaries. Use a clear view of one speaker.
+Install the visual model below, then choose **Samples → Open sample → Play** or **Open video → Play**. The player reads the whole clip automatically before enabling Play. **•••** opens optional overlays and word alternatives. Seeking reuses completed sections until another file opens. Timings are approximate and words can be lost at section boundaries. Use a clear view of one speaker.
 
-Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation. The player runs without an LLM. The optional constrained Gemma review remains in Experiments.
+Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation. Local Gemma is optional. Brackets indicate context guesses.
 
 ## GIFs and player performance
 
@@ -56,17 +57,29 @@ Drop one video or animated GIF onto the player, or choose **Open video**. A GIF 
 
 The player shares one visual worker between sections and releases it after 60 seconds idle. Changing a file or focus cancels pending reads. Run `dotnet run -c Release --project Benchmark -- --player-perf clip.mp4 animation.gif` to compare the first 12 seconds of each input three times. It checks the full word output against separate worker launches and reports elapsed time including silent preparation. GIF import is outside the timed section.
 
+## Adaptive playback (0.2.0 development build)
+
+Review the [model sources and pilot](docs/profile-trial.md) before installing. The Mac installer fetches the three visibility models separately. Source builds without them use the original reader. Set `RML_ADAPTIVE=0` to compare the original behaviour.
+
+The player checks head pose and lip visibility five times a second. It sends stretches of at least six consecutive acceptable observations to the visual decoder. A side view can still show a magnified crop. The **Lip detail** switch only controls display. The crop shows the source pixels enlarged, without generative enhancement. These checks can miss brief obstructions and reject usable speech. They added about three seconds per ten seconds of clear video on our development Mac.
+
+### Context guesses
+
+Playback automatically tries an existing local Ollama service with `gemma4:e2b` at 127.0.0.1:11434. It sends only nearby visual words and alternatives within the same visible region. No audio, frames, filenames, reference subtitles or downloads are involved in this step. Set `RML_CONTEXT=0` to disable it. For the original baseline also set `RML_ADAPTIVE=0`.
+
+In addition to crop disagreements, the reader keeps close single-token alternatives for common English function words (within two natural log units at the same peak, primary strength below 0.85). Playback checks up to four disputed words per section with at least two crop votes for the original and three surrounding supported words. The model must return the same listed word in both option orders. On a missing model, timeout, disagreement or invalid choice the visual word stands. Substitutions are amber and bracketed. **Show guesses** displays the original first. The original visual scores never increase. These heuristics have no measured accuracy benefit yet.
+
 ## Face mesh
 
-Open a clip and select **Face mesh**. The cyan triangulation and coral lip contours follow MediaPipe face landmarks. The player maps faces at 25 fps and draws the wireframe over the original video. Move the small slider beside **Hide mesh** to change opacity during playback or while paused. Mapping a new section may take a few seconds. Select **Hide mesh** to return to the source. Install the face landmark model from the setup section below. The decoder never sees these graphics. Missing lines indicate a detection gap. A visible mesh does not establish who spoke.
+Open a clip and select **••• → Face mesh**. The cyan triangulation and coral lip contours follow MediaPipe face landmarks. The player maps faces at 25 fps and draws the wireframe over the original video. Move the small slider beside **Hide mesh** to change opacity during playback or while paused. Mapping a new section may take a few seconds. Select **Hide mesh** to return to the source. Install the face landmark model from the setup section below. The decoder never sees these graphics. Missing lines indicate a detection gap. A visible mesh does not establish who spoke.
 
 For a two-person example use **Samples → Keir Starmer & Donald Trump → 004**. The renderer uses overlapping video regions on wider shots. Separate experimental code in `scripts/turn_trial.py` compares lip opening changes across two faces in two-second intervals. It requires one clearly moving mouth and one quiet mouth. On the 20 abstained public excerpts and four extra controls, it emitted three readings, reducing caption edits by just one overall. It remains outside the player. There is no audio-based speaker selection in silent playback.
 
 After installing the samples, the debug checks below cover the mesh switch, paused captions, wide shots and playback across the 12-second boundary. The last check uses the local pair fixture generated by `scripts/duet.py`.
 
 ```sh
-RML_FIXTURE=roman-000 dotnet run --project Viewer -- --ux-test --script Tests/mesh.yaml --output data/mesh-ui
-RML_FIXTURE=starmer-004 dotnet run --project Viewer -- --ux-test --script Tests/pair_mesh.yaml --output data/mesh-pair
+RML_FIXTURE=roman-000 RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/mesh.yaml --output data/mesh-ui
+RML_FIXTURE=starmer-004 RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/pair_mesh.yaml --output data/mesh-pair
 RML_MESH_TEST=data/samples/video/studio-pair.mp4 dotnet run --project Viewer
 ```
 
@@ -95,7 +108,7 @@ On the additional windows, 331/380 crop-consistent words matched the aligned cap
 
 ## Experiments
 
-Use **Experiments** for manual trials, speaker tools and benchmarks. **Read bicubic mouth crops** repeats visual decoding with cubic interpolation during face alignment. This changes how the 96×96 mouth region is sampled before extracting the 88×88 inputs. It is separate from whole-frame restoration.
+Launch with `RML_LAB=1 dotnet run --project Viewer` to access **Experiments** for manual trials, speaker tools and benchmarks. **Read bicubic mouth crops** repeats visual decoding with cubic interpolation during face alignment. This changes how the 96×96 mouth region is sampled before extracting the 88×88 inputs. It is separate from whole-frame restoration.
 
 Run `.venv/bin/python scripts/mouth_trial.py` after the visual pilot with local Gemma available. It saves predictions before reading captions. Across the same 40 pilot clips, linear sampling produced 552 edits, cubic sampling 546 and linear plus language suggestions 552, against 816 caption words. Five clips improved under cubic sampling. Language suggestions improved three clips by one edit each and hurt one clip by three edits. These are exploratory comparisons on reused footage with unverified captions. They do not establish an advantage on new speakers or test neural super-resolution.
 
@@ -112,7 +125,7 @@ bash scripts/visual.sh
 .venv/bin/python scripts/visual_trial.py
 .venv/bin/python scripts/review_trial.py
 dotnet run --project Viewer -- --ux-test --script Tests/player.yaml --output data/player-ui
-RML_FIXTURE=roman-000 dotnet run --project Viewer -- --ux-test --script Tests/review.yaml --output data/review-ui
+RML_FIXTURE=roman-000 RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/review.yaml --output data/review-ui
 ```
 
 The second trial and in-app Gemma button require a running local Ollama with gemma4:e2b installed. Visual review verifies the input has only one video stream. It sends the local model only a JPEG grid of mouth frames, a visual transcript with gaps and known alternatives from three vertical crop positions. No audio, speaker analysis, subtitle text, original filename or outside context is included. Only candidate indices are accepted. Unclear choices preserve the original word. Word timings are approximate CTC peaks, falling back to evenly spaced anchors when word counts differ. Long clips are processed in chunks of up to 500 frames. No gap recovery is attempted if the whole clip has insufficient face coverage.
@@ -160,9 +173,11 @@ WER and CER are unit-cost edit distances divided by reference length. Scoring lo
 
 ## Verification
 
+Debug `--ux-test` sessions use Avalonia.Headless with Skia and VLC dummy output so they never activate a desktop window. Run `RML_FIXTURE=roman-000 dotnet run --project Viewer -- --ux-test --script Tests/automatic.yaml --output data/automatic` to verify automatic reading, Play availability and paused captions. For workbench tests also set `RML_LAB=1`. Native video surfaces require a separate desktop test.
+
 ```sh
 dotnet test
-RML_FIXTURE=atom-13 dotnet run --project Viewer -- --ux-test --script Tests/studio.yaml --output data/landmark-ui
+RML_FIXTURE=atom-13 RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/studio.yaml --output data/landmark-ui
 RML_PLAYBACK_TEST=data/samples/video/atom-13.mp4 dotnet run --project Viewer
 ```
 
@@ -188,7 +203,7 @@ The worker uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/blob/master/
 The development montage concatenates four previously sampled ATom extracts in A–B–A–C order. The edit list lives in data/samples/references/atom-mix.json and the caption file is unverified. This is not a natural conversation or an independent benchmark. In the initial automatic run three voices were found, but the last voice began about three seconds early. Treat boundaries as estimates.
 
 ```sh
-RML_FIXTURE=atom-mix dotnet run --project Viewer -- --ux-test --script Tests/speakers.yaml --output data/speakers-ui
+RML_FIXTURE=atom-mix RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/speakers.yaml --output data/speakers-ui
 ```
 
 ## Active speaker matching and subtitle trials
@@ -231,12 +246,12 @@ Tiny remains the default. Select Base + beam beside Whisper for the second profi
 
 ```sh
 .venv/bin/python Tests/check_active.py
-RML_FIXTURE=studio-pair dotnet run --project Viewer -- --ux-test --script Tests/active.yaml --output data/active-ui
-dotnet run --project Viewer -- --ux-test --script Tests/report.yaml --output data/report-ui
+RML_FIXTURE=studio-pair RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/active.yaml --output data/active-ui
+RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/report.yaml --output data/report-ui
 ```
 
 ## Refreshing the guide
 
 With the Roman sample, studio-pair and local models installed, run `scripts/guide-images.sh`. It uses Mostlylucid.Avalonia.UITesting to capture named controls and the face region. Check the caption examples against the text in `Viewer/Guide/Manual.md` because timing and model output can vary. Use a level-two heading for each page, level-three headings for subsections, one line per paragraph and one image per line.
 
-Run `dotnet run --project Viewer -- --ux-test --script Tests/guide.yaml --output data/guide-ui` with `RML_FIXTURE=roman-000` to check every page, keyboard access and the compact window. Rebuild the Finder app after changing the guide.
+Run `RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/guide.yaml --output data/guide-ui` with `RML_FIXTURE=roman-000` to check every page, keyboard access and the compact window. Rebuild the Finder app after changing the guide.

@@ -1,4 +1,5 @@
 #if DEBUG
+using Avalonia.Headless;
 using Mostlylucid.Avalonia.UITesting;
 #endif
 using Avalonia;
@@ -11,11 +12,23 @@ namespace ReadMyLips;
 public class App : Application
 {
     [STAThread]
-    public static void Main(string[] args) => AppBuilder.Configure<App>().UsePlatformDetect()
+    public static void Main(string[] args)
+    {
+        var builder = AppBuilder.Configure<App>();
+        if (args.Any(a => a.StartsWith("--ux-", StringComparison.Ordinal)))
+        {
 #if DEBUG
-        .UseUITesting(o => o.Log = Console.WriteLine)
+            builder.UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                .UseUITesting(o => o.Log = Console.WriteLine)
+                .StartWithClassicDesktopLifetime(args);
+#else
+            Console.Error.WriteLine("Use a Debug build for headless UI tests.");
+            Environment.ExitCode = 2;
 #endif
-        .StartWithClassicDesktopLifetime(args);
+            return;
+        }
+        builder.UsePlatformDetect().StartWithClassicDesktopLifetime(args);
+    }
     public override void Initialize()
     {
         // Finder launches apps with a minimal PATH. Include Homebrew for FFmpeg and ffprobe.

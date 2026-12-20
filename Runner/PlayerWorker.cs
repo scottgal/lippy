@@ -42,6 +42,9 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
     }
 
     public async Task<LipWord[]> ReadAsync(string video, (double X, double Y)? area = null, CancellationToken cancel = default)
+        => (await InspectAsync(video, area, false, cancel, context: false).ConfigureAwait(false)).Words;
+
+    public async Task<PlayerReading> InspectAsync(string video, (double X, double Y)? area, bool adaptive, CancellationToken cancel = default, bool context = true)
     {
         using var request = CancellationTokenSource.CreateLinkedTokenSource(cancel, lifetime.Token);
         await gate.WaitAsync(request.Token).ConfigureAwait(false);
@@ -53,22 +56,34 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
             process ??= Start();
             request.CancelAfter(TimeSpan.FromMinutes(5));
             double[]? focus = area is { } point ? [point.X, point.Y] : null;
-            var json = JsonSerializer.Serialize(new { video, focus });
+            var json = JsonSerializer.Serialize(new { video, focus, adaptive, context });
             await process.StandardInput.WriteLineAsync(json.AsMemory(), request.Token).ConfigureAwait(false);
             var line = await process.StandardOutput.ReadLineAsync(request.Token).ConfigureAwait(false)
                 ?? throw new IOException("The visual reader stopped.");
-            LipWord[] words;
+            PlayerReading result;
             if (line.StartsWith('{'))
             {
-                using var error = JsonDocument.Parse(line);
-                var message = error.RootElement.GetProperty("error").GetString();
-                if (message?.StartsWith("Multiple prominent faces", StringComparison.Ordinal) != true)
-                    throw new InvalidDataException(message);
-                words = [];
+                using var response = JsonDocument.Parse(line);
+                if (response.RootElement.TryGetProperty("error", out var failure))
+                {
+                    var message = failure.GetString();
+                    if (message?.StartsWith("Multiple prominent faces", StringComparison.Ordinal) != true)
+                        throw new InvalidDataException(message);
+                    result = PlayerReading.Empty;
+                }
+                else
+                {
+                    result = response.RootElement.Deserialize<PlayerReading>() ?? throw new InvalidDataException();
+                    if (result.Samples is not { Length: >= 1 and <= 60 } ||
+                        result.Samples.Any(s => s.Images is not { Length: <= 5 }))
+                        throw new InvalidDataException("Invalid mouth samples.");
+                    VisualReview.Validate(result.Words);
+                }
             }
-            else words = VisualReview.Parse(line);
+            else if (adaptive) throw new InvalidDataException("Missing visibility checks.");
+            else result = new(VisualReview.Parse(line), []);
             expiry = new Timer(_ => Expire(ticket), null, idle ?? TimeSpan.FromSeconds(60), Timeout.InfiniteTimeSpan);
-            return words;
+            return result;
         }
         catch { Stop(); throw; }
         finally { gate.Release(); }

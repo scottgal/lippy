@@ -48,6 +48,9 @@ fetch models/visual/mean.npy dbf68b2044171e1160716df7c53e8bbfaa0ee8c61fb41171d04
 base=https://storage.googleapis.com/mediapipe-models
 fetch models/visual/blaze.tflite b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f "$base/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"
 fetch models/face_landmarker.task 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff "$base/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+echo "Installing head pose and mouth visibility models…"
+bash profile.sh
 echo "Checking the reader…"
+.venv/bin/python -c 'import sys; sys.path.insert(0,"workers"); from visibility import Visibility; Visibility()'
 .venv/bin/python -c 'import sys; sys.path.insert(0,"workers"); from lipread import Reader; from face_mesh import tracker; Reader().detector.close(); tracker().close()'
 rm -rf downloads
