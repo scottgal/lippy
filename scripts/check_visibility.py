@@ -23,7 +23,7 @@ def check(reader, folder):
         print(name, len(words), "words in", round(perf_counter()-start, 2), "s", flush=True)
         if name == "clear":
             baseline, _ = evidence(reader, clip, retry=True)
-            if not baseline or baseline != [{k: w[k] for k in w if k not in ("RegionStart", "RegionEnd")}
+            if not baseline or baseline != [{k: w[k] for k in w if k not in ("RegionStart", "RegionEnd", "Speaker")}
                                             for w in words]:
                 raise RuntimeError("Clear reading changed")
         elif name == "covered" and words:

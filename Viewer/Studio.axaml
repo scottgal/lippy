@@ -62,7 +62,7 @@
     </Border>
     <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" x:Name="Transport" IsEnabled="False">
      <Button x:Name="Play" IsEnabled="False" Classes="primary" Width="104" Content="▶  Play"/>
-     <Button x:Name="Voice" Grid.Column="1" Width="78" IsEnabled="False" Content="Voice" AutomationProperties.Name="Read subtitles aloud"/>
+     <Button x:Name="Voice" Grid.Column="1" Width="100" IsEnabled="False" Content="Revoice"/>
      <ProgressBar x:Name="Processing" IsVisible="False" Grid.Column="2" Height="4" VerticalAlignment="Center" Foreground="#C3AAFF" AutomationProperties.Name="Reading video"/>
      <Slider Grid.Column="2" x:Name="Seek" AutomationProperties.Name="Video position" Minimum="0" Maximum="1"/>
      <TextBlock Grid.Column="3" x:Name="Time" VerticalAlignment="Center" Text="00:00" Foreground="#C9CADA" FontSize="13"/>

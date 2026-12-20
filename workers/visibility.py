@@ -58,6 +58,10 @@ def readable_spans(observations):
     start = None
     for i in range(len(observations)+1):
         state = observations[i]["State"] if i < len(observations) else None
+        if start is not None and i < len(observations) and observations[i].get("cut"):
+            if i-start >= 6:
+                yield start*STRIDE, i*STRIDE
+            start = None
         if state in ("front", "angled"):
             if start is None:
                 start = i
@@ -76,6 +80,9 @@ class Visibility:
             ort.InferenceSession(str(folder / (name + ".onnx")), options, providers=["CPUExecutionProvider"])
             for name in ("head", "pose", "marks")]
 
+        from visual_cast import Cast
+        self.cast = Cast(folder/"face.onnx") if (folder/"face.onnx").exists() else None
+
     def observe(self, frame, focus, previous):
         h, w = frame.shape[:2]
         boxes = self.head.run(None, tensor(frame, 640, True))[0][0]
@@ -83,9 +90,14 @@ class Visibility:
         if focus is not None:
             px, py = focus
             heads = [b for b in heads if b[1] <= px <= b[3] and b[2] <= py <= b[4]]
+        if len(heads) == 2 and self.cast is not None:
+            return [self.candidate(frame, boxes, head[1:5], None, True) for head in heads]
         if len(heads) != 1:
-            return {"State": "multiple" if len(heads) else "lost"}, None
-        box = heads[0][1:5]
+            return [({"State": "multiple" if len(heads) else "lost"}, None)]
+        return [self.candidate(frame, boxes, heads[0][1:5], previous, False)]
+
+    def candidate(self, frame, boxes, box, previous, pair):
+        h, w = frame.shape[:2]
         x, y, right, bottom = box
         mouths = boxes[(boxes[:, 0] == 19) & (boxes[:, 1] >= x) & (boxes[:, 3] <= right)
                        & (boxes[:, 2] >= y) & (boxes[:, 4] <= bottom)]
@@ -96,7 +108,7 @@ class Visibility:
         crop = crop_head(frame, box)
         vec, kappa = self.pose.run(None, tensor(crop, 64))
         yaw = np.degrees(np.arctan2(vec[0, 1], vec[0, 0]))
-        _, logits = self.marks.run(None, tensor(crop, 96))
+        marks, logits = self.marks.run(None, tensor(crop, 96))
         visible = (logits[0, 48:68].argmax(axis=1) == 2).sum()
         state = classify(yaw, kappa[0,0], visible, mouth[5], (roi[2]-roi[0])*w)
         if state not in ("front","angled","profile"):
@@ -106,7 +118,12 @@ class Visibility:
             if jump > max((right-x)*w, (bottom-y)*h)*.4:
                 return {"State":"lost"}, None
             roi = .75*roi + .25*previous
-        return {"State": state}, roi
+        result = {"State": state}
+        if self.cast is not None and state != "profile":
+            result["vector"], result["gap"] = self.cast.measure(crop, marks[0])
+            if pair:
+                result["focus"] = [float((x+right)/2),float((y+bottom)/2)]
+        return result, roi
 
     def scan(self, video, focus):
         cap = cv2.VideoCapture(str(video))
@@ -125,15 +142,19 @@ class Visibility:
                     break
                 while round(frame_index*fps/25) <= next_sample and frame_index < 300:
                     if frame_index % STRIDE == 0:
-                        row, previous = self.observe(frame, focus, previous)
-                        rows.append(row)
-                        row["Images"] = []
-                    if previous is not None:
-                        row["Images"].append(thumbnail(frame, previous))
+                        group = self.observe(frame, focus, previous)
+                        previous = group[0][1] if len(group) == 1 else None
+                        rows.append([row for row,_ in group])
+                        for row,_ in group:
+                            row["Images"] = []
+                    for row,roi in group:
+                        if roi is not None:
+                            row["Images"].append(thumbnail(frame, roi))
                     frame_index += 1
                 next_sample += 1
         finally:
             cap.release()
         if not rows:
             raise ValueError("No visibility samples")
-        return rows
+        from visual_cast import route
+        return route(rows)

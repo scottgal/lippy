@@ -50,3 +50,28 @@ class VisibilityTests(unittest.TestCase):
         reader.visibility.scan.return_value = samples("profile", 20)
         self.assertEqual(adaptive(reader, "silent", None)["Words"], [])
         decode.assert_not_called()
+
+
+class SpeakerTests(unittest.TestCase):
+    def test_same_position_cut_splits_decoding_and_return_reuses_role(self):
+        import numpy as np
+        from visual_cast import Cast, route
+        a, b = np.eye(2)
+        gallery = Cast.__new__(Cast)
+        gallery.prototypes = []
+        rows = route([[dict(State="front", vector=v)] for v in [a]*6+[b]*6+[a]*6])
+        spans = list(readable_spans(rows))
+        self.assertEqual(spans, [(0,30),(30,60),(60,90)])
+        self.assertEqual([gallery.role([rows[start//5]["vector"]]) for start,_ in spans], [0,1,0])
+
+    def test_one_moving_mouth_wins_but_simultaneous_motion_abstains(self):
+        import numpy as np
+        from visual_cast import active_pair
+        a,b = np.eye(2)
+        rows = [[dict(vector=a,gap=.1*(i%2)), dict(vector=b,gap=.01)] for i in range(10)]
+        rows[4].reverse()
+        self.assertIs(active_pair(rows,4), rows[4][1])
+        for i, pair in enumerate(rows):
+            for row in pair:
+                row["gap"] = .1*(i%2)
+        self.assertIsNone(active_pair(rows,4))

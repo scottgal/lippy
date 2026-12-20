@@ -137,19 +137,26 @@ def adaptive(reader, video, focus):
                 subprocess.run(["ffmpeg","-v","error","-ss",str(start/25),"-i",video,
                                 "-t",str((end-start)/25),"-map","0:v:0","-an","-map_metadata","-1",
                                 "-vf","fps=25","-crf","12",path],check=True)
+            region = samples[start//STRIDE:end//STRIDE]
+            target = region[len(region)//2].get("focus", focus)
             try:
-                entries, _ = evidence(reader, path, retry=True, focus=focus)
+                entries, _ = evidence(reader, path, retry=True, focus=target)
             except ValueError as error:
                 if not str(error).startswith("Multiple prominent faces"):
                     raise
                 continue
+            vectors = [r["vector"] for r in region if "vector" in r]
+            speaker = reader.visibility.cast.role(vectors) if entries and vectors else None
             for word in entries:
+                if speaker is not None:
+                    word["Speaker"] = speaker
                 word["Frame"] += start
                 word["RegionStart"] = start + word.get("RegionStart", 0)
                 word["RegionEnd"] = min(end, start + word.get("RegionEnd", end-start))
                 if word["RegionStart"] <= word["Frame"] < word["RegionEnd"]:
                     words.append(word)
-    return {"Words": words, "Samples": samples}
+    # Keep appearance features inside the worker.
+    return {"Words": words, "Samples": [{k:r[k] for k in ("State","Images") if k in r} for r in samples]}
 
 
 def serve(reader):
@@ -162,6 +169,8 @@ def serve(reader):
             path, focus = Path(request["video"]), request.get("focus")
             reader.contextual = request.get("context") is True and os.getenv("RML_CONTEXT") != "0"
             if request.get("adaptive"):
+                if not request.get("continuation") and hasattr(reader, "visibility") and reader.visibility.cast:
+                    reader.visibility.cast.prototypes.clear()
                 result = adaptive(reader, path, focus)
             else:
                 result, _ = evidence(reader, path, retry=True, focus=focus)

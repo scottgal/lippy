@@ -3,9 +3,8 @@ namespace ReadMyLips;
 // All times are absolute frame offsets on the 25 Hz subtitle clock.
 public record VoiceSpan(int Start, int End, string Text, int Voice)
 {
-    public static IEnumerable<VoiceSpan> Plan(PlayerReading reading, int offset, int frames, int voice)
+    public static IEnumerable<VoiceSpan> Plan(PlayerReading reading, int offset, int frames)
     {
-        if (voice is < 0 or >= 8) throw new ArgumentOutOfRangeException(nameof(voice));
         LipWord[] previous = [];
         int start = 0;
         for (int frame = 0; frame <= frames; frame++)
@@ -22,7 +21,7 @@ public record VoiceSpan(int Start, int End, string Text, int Voice)
                 int to = i == previous.Length ? frame : Math.Min(frame, previous[i].Frame - 2);
                 var text = VisualReview.Join(previous[first..i]).Trim();
                 if (to > from && text.Length > 0)
-                    yield return new(offset + from, offset + to, text, voice);
+                    yield return new(offset + from, offset + to, text, previous[first].Speaker % 8);
             }
             previous = cue;
             start = frame;

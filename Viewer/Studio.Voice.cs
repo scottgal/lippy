@@ -7,50 +7,42 @@ namespace ReadMyLips;
 
 public partial class Studio
 {
-    static readonly string[] Voices = ["Jasper", "Bella", "Bruno", "Luna", "Hugo", "Rosie", "Leo", "Kiki"];
-    readonly List<(double X, double Y, int Voice)> cast = [];
     readonly bool voiceAvailable = File.Exists(Path.Combine(Root, "models", "voice", "model.onnx"));
-    int voiceId, areaIndex = -1, defaultVoice;
     MediaPlayer? narrator;
     CancellationTokenSource? rendering;
     string? voiceFile;
     bool voiceOn;
+    int voiceRequest;
 
     void InitialiseVoice()
     {
-        Voice.Click += (_, _) => SwitchVoice(!voiceOn);
-        var menu = new ContextMenu();
-        for (int i = 0; i < Voices.Length; i++)
+        Voice.Click += async (_, _) =>
         {
-            int id = i;
-            var item = new MenuItem { Header = Voices[i] + (i % 2 == 0 ? " · Male" : " · Female") };
-            item.Click += (_, _) =>
+            if (voiceOn)
             {
-                if (areaIndex < 0) defaultVoice = id;
-                else cast[areaIndex] = cast[areaIndex] with { Voice = id };
-                voiceId = id;
-                SwitchVoice(true);
-            };
-            menu.Items.Add(item);
-        }
-        Voice.ContextMenu = menu;
-        VoiceState();
-    }
-
-    void SelectVoiceArea((double X, double Y)? area)
-    {
-        areaIndex = -1;
-        voiceId = defaultVoice;
-        if (area is { } p)
-        {
-            areaIndex = cast.FindIndex(a => Math.Abs(a.X-p.X) < .10 && Math.Abs(a.Y-p.Y) < .14);
-            if (areaIndex < 0)
-            {
-                areaIndex = cast.Count;
-                cast.Add((p.X, p.Y, (defaultVoice + areaIndex) % Voices.Length));
+                ClearVoice();
+                Play.IsEnabled = !Processing.IsVisible;
+                VoiceState();
+                return;
             }
-            voiceId = cast[areaIndex].Voice;
-        }
+            var ticket = ++voiceRequest;
+            var token = pending.Token;
+            var start = !timer.IsEnabled;
+            voiceOn = true;
+            VoiceState();
+            await processing;
+            if (ticket != voiceRequest || token.IsCancellationRequested || !voiceOn || !readerMode) return;
+            if (!Voice.IsEnabled)
+            {
+                voiceOn = false;
+                VoiceState();
+                return;
+            }
+            await RenderVoice();
+            if (ticket == voiceRequest && start && !token.IsCancellationRequested && voiceOn && voiceFile != null &&
+                readerMode && !GuidePage.IsVisible && !timer.IsEnabled)
+                await Guard(PlayReader);
+        };
         VoiceState();
     }
 
@@ -58,8 +50,7 @@ public partial class Studio
     {
         Voice.IsVisible = readerMode && voiceAvailable;
         Voice.Classes.Set("primary", voiceOn);
-        Voice.Content = rendering != null ? "…" : voiceOn ? Voices[voiceId] : "Voice";
-        ToolTip.SetTip(Voice, $"Read subtitles aloud with {Voices[voiceId]}. Right-click to change voice.");
+        Voice.Content = !voiceOn ? "Revoice" : voiceFile == null ? "Cancel" : "Mute";
     }
 
     int driftTicks;
@@ -96,6 +87,8 @@ public partial class Studio
     void ClearVoice()
     {
         StopVoice();
+        voiceRequest++;
+        voiceOn = false;
         rendering?.Cancel();
         rendering = null;
         if (voiceFile != null)
@@ -105,33 +98,24 @@ public partial class Studio
         }
     }
 
-    void SwitchVoice(bool on)
-    {
-        ClearVoice();
-        Play.IsEnabled = true;
-        PlayerError.IsVisible = false;
-        voiceOn = on;
-        VoiceState();
-        if (on) _ = RenderVoice();
-    }
-
     async Task RenderVoice()
     {
         if (clip == null || !readerMode || !voiceOn || rendering != null) return;
         using var source = new CancellationTokenSource();
         rendering = source;
         if (!timer.IsEnabled) Play.IsEnabled = false;
+        PlayerError.IsVisible = false;
         VoiceState();
         var path = Path.Combine(temp, Guid.NewGuid().ToString("N") + ".wav");
         try
         {
             var count = (int)Math.Ceiling(clip.Duration * 25);
             var sections = windows.OrderBy(p => p.Key).Select(p => (p.Key, p.Value.Result)).ToArray();
-            var id = voiceId;
+
             var spans = await Task.Run(() => sections.SelectMany(section =>
             {
                 int offset = section.Key * Chunk * 25;
-                return VoiceSpan.Plan(section.Result, offset, Math.Min(Chunk * 25, count-offset), id);
+                return VoiceSpan.Plan(section.Result, offset, Math.Min(Chunk * 25, count-offset));
             }).ToArray(), source.Token);
             source.Token.ThrowIfCancellationRequested();
             var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("RML_PYTHON") ??

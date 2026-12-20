@@ -378,8 +378,6 @@ public partial class Studio : Window
         sampleId = name;
         Samples.SelectedItem = name;
         experimentView = null;
-        cast.Clear();
-        SelectVoiceArea(null);
         focusArea = null;
         ResetWindows();
         meshes.Clear();

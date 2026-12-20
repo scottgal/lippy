@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ReadMyLips;
 
-public record LipWord(string Word, int Frame, string[] Options, int Votes, int? Choice, double Strength = 0, int RegionStart = 0, int RegionEnd = int.MaxValue)
+public record LipWord(string Word, int Frame, string[] Options, int Votes, int? Choice, double Strength = 0, int RegionStart = 0, int RegionEnd = int.MaxValue, int Speaker = 0)
 {
     public bool Strong => Votes == 3 && Strength >= .85;
     public string Selected => Choice is >= 0 && Choice < Options.Length ? Options[Choice.Value] : Word;
@@ -27,7 +27,7 @@ public static class VisualReview
 
     internal static LipWord[] Validate(LipWord[] words)
     {
-        if (words.Any(w => w.Frame < 0 || w.RegionStart < 0 || w.RegionEnd <= w.RegionStart || w.Strength is < 0 or > 1.001 || w.Options.Length == 0 || w.Options[0] != w.Word || w.Votes is < 1 or > 3 ||
+        if (words.Any(w => w.Speaker < 0 || w.Frame < 0 || w.RegionStart < 0 || w.RegionEnd <= w.RegionStart || w.Strength is < 0 or > 1.001 || w.Options.Length == 0 || w.Options[0] != w.Word || w.Votes is < 1 or > 3 ||
                         w.Choice is < -1 || w.Choice >= w.Options.Length))
             throw new InvalidDataException("Invalid review choice.");
         return words;
@@ -39,7 +39,7 @@ public static class VisualReview
         for (int first = 0; first < words.Length;)
         {
             int end = first + 1;
-            while (end < words.Length && words[end].RegionStart == words[first].RegionStart && end - first < 7 && words[end].Frame - words[end - 1].Frame < 24 &&
+            while (end < words.Length && words[end].Speaker == words[first].Speaker && words[end].RegionStart == words[first].RegionStart && end - first < 7 && words[end].Frame - words[end - 1].Frame < 24 &&
                    words[end].Frame - words[first].Frame < 65) end++;
             if (frame < Math.Max(words[first].RegionStart, words[first].Frame - 6)) break;
             if (frame < Math.Min(words[first].RegionEnd, words[end - 1].Frame + 22) &&

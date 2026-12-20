@@ -1,6 +1,6 @@
 # lippy
 
-A local Avalonia player for silent lip reading. Open a video and press Play when it turns purple. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
+A local Avalonia player for silent lip reading. Open a video and click **Revoice**. Playback starts automatically with synthetic voices. **Play** alone keeps the video silent. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
 
 Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 14 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
 
@@ -57,7 +57,9 @@ Green words agree across three vertical crop positions and every emitted token i
 
 See the [local model comparison](docs/voices.md) for measurements and limitations.
 
-**Voice** toggles a synthetic reading. Right-click to select one of eight English voices. The setting follows the selected area in the current clip. Only one area is read at a time. Default playback stays silent. The voice reads context substitutions and skips single-vote words even when guesses are shown. A voice can make an incorrect reading sound convincing.
+**Revoice** works while the clip is still processing. It assigns one of eight preset English voices to each recurring face, in order of appearance, cycling after eight. The player starts automatically. **Mute** silences the reading. Context substitutions are spoken and single-vote words are skipped. A voice can make an incorrect reading sound convincing.
+
+The worker compares [OpenCV SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) features for readable faces in the same video. Features stay in worker memory and reset for a new reading. The voice comes from a preset, without cloning or inferring gender. With two faces, the player looks for one moving mouth and a relatively still second mouth. It skips ambiguous pairs. Cuts, similar faces, moving cameras and simultaneous speech can cause mistakes.
 
 The text-only worker runs [KittenTTS Micro 0.8](https://huggingface.co/KittenML/kitten-tts-micro-0.8) via ONNX Runtime with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) for pronunciation. The [sherpa-onnx package](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) is fetched and checked separately. Source builds can omit the two voice setup commands. No speaker audio or reference text is passed to this worker. A temporary mono track uses about 2.9 MB per minute. Timing is approximate. Very short slots are skipped to avoid overlapping the next caption.
 

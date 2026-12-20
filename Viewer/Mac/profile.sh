@@ -22,3 +22,4 @@ if [[ ! -f pose.onnx ]] || ! echo "$pose  pose.onnx" | shasum -a 256 --status -c
     mv pose.onnx.part pose.onnx
     rm pose.tgz
 fi
+fetch_profile face.onnx 2b0e941e6f16cc048c20aee0c8e31f569118f65d702914540f7bfdc14048d78a https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec_int8.onnx

@@ -44,7 +44,7 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
     public async Task<LipWord[]> ReadAsync(string video, (double X, double Y)? area = null, CancellationToken cancel = default)
         => (await InspectAsync(video, area, false, cancel, context: false).ConfigureAwait(false)).Words;
 
-    public async Task<PlayerReading> InspectAsync(string video, (double X, double Y)? area, bool adaptive, CancellationToken cancel = default, bool context = true)
+    public async Task<PlayerReading> InspectAsync(string video, (double X, double Y)? area, bool adaptive, CancellationToken cancel = default, bool context = true, bool continuation = false)
     {
         using var request = CancellationTokenSource.CreateLinkedTokenSource(cancel, lifetime.Token);
         await gate.WaitAsync(request.Token).ConfigureAwait(false);
@@ -56,7 +56,7 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
             process ??= Start();
             request.CancelAfter(TimeSpan.FromMinutes(5));
             double[]? focus = area is { } point ? [point.X, point.Y] : null;
-            var json = JsonSerializer.Serialize(new { video, focus, adaptive, context });
+            var json = JsonSerializer.Serialize(new { video, focus, adaptive, context, continuation });
             await process.StandardInput.WriteLineAsync(json.AsMemory(), request.Token).ConfigureAwait(false);
             var line = await process.StandardOutput.ReadLineAsync(request.Token).ConfigureAwait(false)
                 ?? throw new IOException("The visual reader stopped.");

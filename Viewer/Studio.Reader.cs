@@ -100,7 +100,6 @@ public partial class Studio
 
     void SetArea((double X, double Y)? area)
     {
-        SelectVoiceArea(area);
         focusArea = area;
         ClearArea.IsVisible = area != null;
         ResetWindows();
@@ -217,12 +216,12 @@ public partial class Studio
             try
             {
                 // The worker independently rejects anything except a single video stream.
-                if (useSample) return await reader.InspectAsync(video.File, area, adaptive, token);
+                if (useSample) return await reader.InspectAsync(video.File, area, adaptive, token, continuation: index > 0);
                 var folder = Directory.CreateTempSubdirectory("rml-silent-");
                 try
                 {
                     Lab.Prepare(video, new Trial(start, end), folder.FullName, inputOnly: true);
-                    return await reader.InspectAsync(Path.Combine(folder.FullName, "input.mp4"), area, adaptive, token);
+                    return await reader.InspectAsync(Path.Combine(folder.FullName, "input.mp4"), area, adaptive, token, continuation: index > 0);
                 }
                 finally { folder.Delete(true); }
             }
@@ -232,7 +231,7 @@ public partial class Studio
 
     void BeginReading()
     {
-        Voice.IsEnabled = false;
+        Voice.IsEnabled = voiceAvailable;
         VoiceState();
         Experiment.IsEnabled = false;
         PlayerError.IsVisible = false;
@@ -262,12 +261,17 @@ public partial class Studio
             DrawWords();
             Play.IsEnabled = true;
             Voice.IsEnabled = voiceAvailable && windows.Values.Any(t => t.Result.Words.Any(w => w.Votes >= 2));
-            if (Voice.IsEnabled && voiceOn) _ = RenderVoice();
+            if (voiceAvailable && !Voice.IsEnabled)
+            {
+                PlayerError.Text = "No clear speech to revoice.";
+                PlayerError.IsVisible = true;
+            }
         }
         catch (Exception ex)
         {
             if (token.IsCancellationRequested) return;
             Console.Error.WriteLine(ex);
+            Voice.IsEnabled = false;
             PlayerError.Text = "Couldn’t read this video. Try another file.";
             PlayerError.IsVisible = true;
         }

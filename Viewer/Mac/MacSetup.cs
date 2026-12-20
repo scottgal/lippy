@@ -21,7 +21,7 @@ internal static class MacSetup
         Environment.SetEnvironmentVariable("PYTHONNOUSERSITE", "1");
         string marker = Path.Combine(Root, ".ready");
         string[] required = ["bin/ffmpeg", "bin/ffprobe", ".venv/bin/python", "workers/visual_review.py",
-            "models/profile/head.onnx", "models/profile/pose.onnx", "models/profile/marks.onnx", "workers/visibility.py", "workers/context_review.py",
+            "models/profile/head.onnx", "models/profile/pose.onnx", "models/profile/marks.onnx", "models/profile/face.onnx", "workers/visual_cast.py", "workers/visibility.py", "workers/context_review.py",
             "workers/revoice.py", "models/voice/model.onnx", "models/voice/voices.bin", "models/voice/tokens.txt",
             "models/visual/lipread_ctc.int8.onnx", "models/face_landmarker.task", ".runtime/VLC.app/Contents/MacOS/lib/libvlc.dylib"];
         if (File.Exists(marker) && required.All(name => File.Exists(Path.Combine(Root, name))))

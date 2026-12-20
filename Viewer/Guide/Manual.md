@@ -16,21 +16,17 @@ Select Samples, choose NASA · Roman telescope and pick clip 000. Select Open sa
 
 ![Sample picker set to NASA Roman telescope, clip 000](library.png)
 
-### Press Play
+### Revoice or play silently
 
-The player reads the video automatically. When Play turns purple, press it to watch with coloured subtitles. Pause to inspect a frame, or drag the blue dot to a different point and press Play again.
+Click Revoice as soon as you open a video. Playback starts automatically when the voices are ready. For silent playback with coloured subtitles, wait for Play to turn purple and click it instead. Pause to inspect a frame, or drag the blue dot to a different point and press Play again.
 
-![Play button, position slider and elapsed and total time](controls.png)
+![Play and Revoice buttons, position slider and elapsed and total time](controls.png)
 
 The player works locally. It uses mouth movements alone, even if your file has sound. Treat every reading as a guess. Check the source before quoting anyone.
 
 Open this guide with ? or F1. Done or Escape returns to your clip. Playback stays paused.
 
-### Listen to the subtitles
-
-Choose Voice beside Play to hear a synthetic reading. The button shows the voice name while it is on. Click again for silence. Right-click the button to pick a different voice.
-
-The voice reads suggested words, including bracketed guesses. Hidden words stay silent. When you choose a face under •••, the player remembers a voice for that area until you open another clip. People who move or swap places may need a new selection.
+Lippy assigns synthetic voices automatically. Mute silences them. A voice can switch after a cut, and simultaneous speech may be skipped. The voices read bracketed guesses and leave hidden words silent.
 
 ## Read the colours
 
