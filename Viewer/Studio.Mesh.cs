@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using System.Globalization;
 using System.Text.Json;
 
@@ -12,8 +14,61 @@ public partial class Studio
     long lastTime = -1;
     bool ShowMesh => readerMode && meshEnabled;
 
+    async Task ExportMesh(string format)
+    {
+        if (clip == null || !readerMode) return;
+        if (timer.IsEnabled) { Stop(); await Preview(); }
+        var source = clip.File;
+        var start = Seek.Value;
+        if (clip.Duration - start < .08) start = 0;
+        var duration = Math.Min(4, clip.Duration - start);
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save up to four seconds from this frame",
+            SuggestedFileName = $"{Path.GetFileNameWithoutExtension(clip.OriginalGif ?? source)}-mesh.{format}",
+            DefaultExtension = format,
+            FileTypeChoices = [new(format.ToUpperInvariant()) { Patterns = [$"*.{format}"] }]
+        });
+        if (file?.TryGetLocalPath() is not string path) return;
+        PlayerError.IsVisible = false;
+        if (!Path.GetExtension(path).Equals("." + format, StringComparison.OrdinalIgnoreCase) ||
+            new[] { source, clip.OriginalGif }.Any(input => string.Equals(input, path, StringComparison.OrdinalIgnoreCase)))
+        {
+            PlayerError.Text = $"Choose a different .{format} file.";
+            PlayerError.IsVisible = true;
+            return;
+        }
+        var python = Environment.GetEnvironmentVariable("RML_TRACK_PYTHON") ??
+            Environment.GetEnvironmentVariable("RML_PYTHON") ?? Path.Combine(Root,".venv","bin","python");
+        var opacity = MeshOpacity.Value / 100;
+        var label = Mesh.Content;
+        Mesh.Content = "Saving…";
+        try
+        {
+            await Task.Run(() => Lab.Run(python, Path.Combine(Root, "workers", "export_mesh.py"),
+                source, path, start.ToString(CultureInfo.InvariantCulture), duration.ToString(CultureInfo.InvariantCulture),
+                opacity.ToString(CultureInfo.InvariantCulture)));
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            PlayerError.Text = "Couldn’t save the mesh. Check the destination and try a frame with a visible face.";
+            PlayerError.IsVisible = true;
+        }
+        finally { Mesh.Content = label; }
+    }
+
     void InitialiseMesh()
     {
+        var menu = new ContextMenu();
+        foreach (var format in new[] { "gif", "mp4" })
+        {
+            var save = new MenuItem { Header = $"Save mesh {format.ToUpperInvariant()}…" };
+            save.Click += async (_, _) => await Guard(() => ExportMesh(format));
+            menu.Items.Add(save);
+        }
+        Mesh.ContextMenu = menu;
+        ToolTip.SetTip(Mesh, "Show facial landmarks. Right-click to save the next four seconds as GIF or MP4.");
 #if DEBUG
         if (Environment.GetEnvironmentVariable("RML_MESH_TEST") is string fixture)
             Opened += async (_, _) =>

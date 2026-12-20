@@ -54,7 +54,7 @@ def analyse(frame, detectors, time, tiled):
     return faces
 
 
-def render(source, start, duration):
+def render(source, start, duration, sink=None):
     from contextlib import ExitStack
     info = json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
               '-show_entries','stream=width,height:stream_side_data=rotation','-of','json',source]))['streams'][0]
@@ -67,22 +67,29 @@ def render(source, start, duration):
     decode = ['ffmpeg','-v','error','-ss',start,'-i',source,'-t',duration,'-map','0:v:0','-an',
               '-vf',f'fps=25,scale={w}:{h}',*raw,'pipe:1']
     frames = []
+    count = 0
     with ExitStack() as stack:
         detectors = [stack.enter_context(tracker()) for _ in range(3)]
         with subprocess.Popen(decode, stdout=subprocess.PIPE) as src:
             try:
                 while buf := src.stdout.read(w*h*3):
                     frame = np.frombuffer(buf,np.uint8).reshape(h,w,3)
-                    if not frames:
+                    if not count:
                         first = analyse(frame,detectors,0,False)
                         tiled = w>1.35*h and (not first or max(np.ptp(p[:,0]) for p in first)<.2*w)
-                    faces = analyse(frame,detectors,40*len(frames)+1,tiled)
+                    faces = analyse(frame,detectors,40*count+1,tiled)
+                    count += 1
+                    if sink is not None:
+                        sink(frame, faces)
+                        continue
                     # Flat arrays of x/y pairs at 1/16 pixel precision.
                     frames.append([np.rint(points*16).astype(np.int32).ravel().tolist() for points in faces])
             finally:
                 src.stdout.close()
-            if src.wait() or not frames:
+            if src.wait() or not count:
                 raise RuntimeError("Cannot map faces")
+    if sink is not None:
+        return
     print(json.dumps(dict(Width=w,Height=h,Frames=frames,Mesh=mesh.ravel().tolist(),
                           Outline=outline.ravel().tolist(),Lips=lips.ravel().tolist()),separators=(",",":")))
 

@@ -70,6 +70,10 @@ Choose ••• and then Face mesh to trace visible faces. The blue-green lines
 
 ![Wireframe opacity slider beside Hide mesh](slider.png)
 
+### Save an animation
+
+Pause at the first frame you want. Right-click Face mesh or Hide mesh and choose Save mesh GIF or Save mesh MP4. The export includes up to four seconds of silent video with the mesh at its current opacity. Use MP4 for smoother motion and smaller files.
+
 ### Inspect the fit
 
 Pause and drag the position slider to inspect the fit. Choose Hide mesh for the original image. Use the small slider beside Hide mesh to fade the lines while playing or paused. The slider changes only the overlay. The lip reader always sees the original pixels.
