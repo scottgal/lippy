@@ -1,0 +1,39 @@
+name: voice
+default_delay: 200
+actions:
+  - type: Expect
+    target: "name=Voice"
+    matcher: IsEnabled
+    timeout: 90000
+  - type: Click
+    target: "name=Voice"
+  - type: Expect
+    target: "name=Voice"
+    matcher: HasText
+    value: Jasper
+    timeout: 30000
+  - type: Screenshot
+    target: Transport
+    value: controls
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "2400"
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "500"
+  - type: Screenshot
+    value: voiced
+  - type: Click
+    target: "name=Play"
+  - type: Wait
+    value: "1200"
+  - type: Click
+    target: "name=Voice"
+  - type: Expect
+    target: "name=Voice"
+    matcher: HasText
+    value: Voice
+  - type: Click
+    target: "name=Play"

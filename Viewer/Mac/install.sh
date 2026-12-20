@@ -50,6 +50,9 @@ fetch models/visual/blaze.tflite b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd7
 fetch models/face_landmarker.task 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff "$base/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
 echo "Installing head pose and mouth visibility models…"
 bash profile.sh
+echo "Installing local voices…"
+bash voice.sh
+.venv/bin/python -c 'import sys; sys.path.insert(0,"workers"); from revoice import Synth; Synth()'
 echo "Checking the reader…"
 .venv/bin/python -c 'import sys; sys.path.insert(0,"workers"); from visibility import Visibility; Visibility()'
 .venv/bin/python -c 'import sys; sys.path.insert(0,"workers"); from lipread import Reader; from face_mesh import tracker; Reader().detector.close(); tracker().close()'

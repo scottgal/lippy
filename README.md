@@ -27,6 +27,8 @@ python3.11 -m venv .venv
 .venv/bin/python -m pip install mediapipe==1.5.0 opencv-contrib-python==5.1.0.95
 bash scripts/visual.sh
 bash Viewer/Mac/profile.sh
+.venv/bin/python -m pip install espeakng-loader==0.2.4
+bash Viewer/Mac/voice.sh
 curl -fL https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o models/face_landmarker.task
 dotnet run --project Viewer
 ```
@@ -50,6 +52,14 @@ For local development on macOS, run `scripts/mac-app.sh` after setup to build **
 Install the visual model below, then choose **Samples → Open sample → Play** or **Open video → Play**. The player reads the whole clip automatically before enabling Play. **•••** opens optional overlays and word alternatives. Seeking reuses completed sections until another file opens. Timings are approximate and words can be lost at section boundaries. Use a clear view of one speaker.
 
 Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation. Local Gemma is optional. Brackets indicate context guesses.
+
+## Local re-voicing
+
+See the [local model comparison](docs/voices.md) for measurements and limitations.
+
+**Voice** toggles a synthetic reading. Right-click to select one of eight English voices. The setting follows the selected area in the current clip. Only one area is read at a time. Default playback stays silent. The voice reads context substitutions and skips single-vote words even when guesses are shown. A voice can make an incorrect reading sound convincing.
+
+The text-only worker runs [KittenTTS Micro 0.8](https://huggingface.co/KittenML/kitten-tts-micro-0.8) via ONNX Runtime with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) for pronunciation. The [sherpa-onnx package](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) is fetched and checked separately. Source builds can omit the two voice setup commands. No speaker audio or reference text is passed to this worker. A temporary mono track uses about 2.9 MB per minute. Timing is approximate. Very short slots are skipped to avoid overlapping the next caption.
 
 ## GIFs and player performance
 

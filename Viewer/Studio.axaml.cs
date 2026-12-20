@@ -75,6 +75,7 @@ public partial class Studio : Window
             if (Samples.SelectedItem is string name && name != sampleId)
                 await Guard(() => LoadFile(Path.Combine(videos, name + ".mp4"), name));
         };
+        InitialiseVoice();
         InitialiseReader();
         InitialiseGuide();
         if (initialVideo != null)
@@ -193,6 +194,7 @@ public partial class Studio : Window
                 return;
             }
             // VLC initially reports zero while seeking to a requested start time.
+            if (readerMode && player.IsPlaying) SyncVoice(player.Time);
             var position = player.Time / 1000d;
             if (position >= playbackStart && position >= Seek.Value)
             {
@@ -284,6 +286,7 @@ public partial class Studio : Window
         };
         Closed += (_, _) =>
         {
+            ClearVoice();
             pending.Cancel();
             reader.Dispose();
             StillMouth.Show(null);
@@ -375,6 +378,8 @@ public partial class Studio : Window
         sampleId = name;
         Samples.SelectedItem = name;
         experimentView = null;
+        cast.Clear();
+        SelectVoiceArea(null);
         focusArea = null;
         ResetWindows();
         meshes.Clear();
@@ -670,6 +675,7 @@ public partial class Studio : Window
         Play.Content = "Ⅱ  Pause";
         Target.IsVisible = false;
         timer.Start();
+
         if (ShowMesh || readerMode && adaptive)
         {
             lastTime = -1;
@@ -682,6 +688,7 @@ public partial class Studio : Window
     {
         var wasPlaying = timer.IsEnabled;
         timer.Stop();
+        StopVoice();
         meshTimer.Stop();
         LiveMesh.Show(null, 0);
         LiveMouth.Show(null);

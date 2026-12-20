@@ -83,6 +83,7 @@ public partial class Studio
 
     void ResetWindows()
     {
+        ClearVoice();
         pending.Cancel();
         pending.Dispose();
         pending = new();
@@ -99,6 +100,7 @@ public partial class Studio
 
     void SetArea((double X, double Y)? area)
     {
+        SelectVoiceArea(area);
         focusArea = area;
         ClearArea.IsVisible = area != null;
         ResetWindows();
@@ -189,6 +191,7 @@ public partial class Studio
         Workbench.ColumnSpacing = readerMode ? 0 : 18;
         Experiment.Content = readerMode ? "Experiments" : "Back to player";
         ShowOptions();
+        VoiceState();
         Play.IsEnabled = !readerMode || clip != null && processing.IsCompleted && windows.Count > 0;
         Transport.IsVisible = Open.IsVisible = !readerMode || clip != null;
         Sample.IsVisible = readerMode && Samples.ItemCount > 0 && (lab || clip == null);
@@ -229,6 +232,8 @@ public partial class Studio
 
     void BeginReading()
     {
+        Voice.IsEnabled = false;
+        VoiceState();
         Experiment.IsEnabled = false;
         PlayerError.IsVisible = false;
         Play.IsEnabled = Seek.IsVisible = false;
@@ -256,6 +261,8 @@ public partial class Studio
             }
             DrawWords();
             Play.IsEnabled = true;
+            Voice.IsEnabled = voiceAvailable && windows.Values.Any(t => t.Result.Words.Any(w => w.Votes >= 2));
+            if (Voice.IsEnabled && voiceOn) _ = RenderVoice();
         }
         catch (Exception ex)
         {

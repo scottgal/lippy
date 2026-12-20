@@ -26,6 +26,12 @@ The player works locally. It uses mouth movements alone, even if your file has s
 
 Open this guide with ? or F1. Done or Escape returns to your clip. Playback stays paused.
 
+### Listen to the subtitles
+
+Choose Voice beside Play to hear a synthetic reading. The button shows the voice name while it is on. Click again for silence. Right-click the button to pick a different voice.
+
+The voice reads suggested words, including bracketed guesses. Hidden words stay silent. When you choose a face under •••, the player remembers a voice for that area until you open another clip. People who move or swap places may need a new selection.
+
 ## Read the colours
 
 Choose ••• for viewing options. The player compares three slightly different views of the mouth. Green means all three agree and the model gave strong scores to the parts of that word. Amber means weaker evidence. Even a green word can be wrong.
