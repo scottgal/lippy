@@ -107,9 +107,24 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("Local-only review does not follow redirects")
 
 
+def serve(reader):
+    # Only accept video paths and optional coordinates. No context or audio mode.
+    for line in sys.stdin:
+        try:
+            request = json.loads(line)
+            entries, _ = evidence(reader, Path(request["video"]), retry=True, focus=request.get("focus"))
+            response = json.dumps(entries, allow_nan=False)
+        except Exception as error:
+            response = json.dumps({"error": str(error)})
+        print(response, flush=True)
+
+
 if __name__=="__main__":
     reader=Reader()
     try:
+        if sys.argv[1:] == ["--serve"]:
+            serve(reader)
+            sys.exit(0)
         focus = list(map(float,sys.argv[3:])) if sys.argv[2:3]==["--focus"] else None
         entries,patches=evidence(reader,Path(sys.argv[1]),cv2.INTER_CUBIC if "--cubic" in sys.argv else cv2.INTER_LINEAR,retry="--player" in sys.argv,focus=focus)
         if "--review" in sys.argv: review(entries,patches)

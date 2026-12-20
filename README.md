@@ -2,7 +2,7 @@
 
 A local Avalonia lip-reading workbench. New trials default to silent video. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
 
-Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 12 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
+Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 13 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
 
 For a wide shot, pause and click a face to restrict reading to a fixed area. Choose **Clear area** to reset it. This experimental mode cannot identify speakers across cuts. On five development clips from one event it made 78 edits against 102 unverified caption words (76.5% WER). A listener, a masked face and an empty area each produced zero words in three spot checks. Reproduce with `PYTHONPATH=workers .venv/bin/python scripts/focus_trial.py` after preparing the Starmer and Canada samples.
 
@@ -40,7 +40,7 @@ Copyright © 2026 lippy contributors. Project code is licensed under the [GNU Af
 
 ### Create the standalone Mac release
 
-On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.1.0-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
+On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.1.1-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
 
 ## Play a video
 
@@ -50,9 +50,15 @@ Install the visual model below, then choose **Samples → Open sample → Play**
 
 Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation. The player runs without an LLM. The optional constrained Gemma review remains in Experiments.
 
+## GIFs and player performance (development build)
+
+Drop one video or animated GIF onto the player, or choose **Open video**. A GIF becomes a temporary silent, seekable H.264 clip for one cycle at 25 fps. Import accepts animations from 0.1 to 120 seconds, up to 128 MiB, with sides from 2 to 4096 pixels. To limit decoding work, canvas pixels times the larger of input and output frame counts must stay within 1.5 billion. The trial journal keeps the source GIF path.
+
+The player shares one visual worker between sections and releases it after 60 seconds idle. Changing a file or focus cancels pending reads. Run `dotnet run -c Release --project Benchmark -- --player-perf clip.mp4 animation.gif` to compare the first 12 seconds of each input three times. It checks the full word output against separate worker launches and reports elapsed time including silent preparation. GIF import is outside the timed section.
+
 ## Face mesh
 
-Open a clip and select **Face mesh**. The cyan triangulation and coral lip contours follow MediaPipe face landmarks. The player renders them at 25 fps on a temporary video-only copy of the current section, so enabling the mesh or seeking to an uncached section may take a few seconds. Select **Hide mesh** to return to the source. Install the face landmark model from the setup section below. The decoder never sees these graphics. Missing lines indicate a detection gap. A visible mesh does not establish who spoke.
+Open a clip and select **Face mesh**. The cyan triangulation and coral lip contours follow MediaPipe face landmarks. The player maps faces at 25 fps and draws the wireframe over the original video. Move the small slider beside **Hide mesh** to change opacity during playback or while paused. Mapping a new section may take a few seconds. Select **Hide mesh** to return to the source. Install the face landmark model from the setup section below. The decoder never sees these graphics. Missing lines indicate a detection gap. A visible mesh does not establish who spoke.
 
 For a two-person example use **Samples → Keir Starmer & Donald Trump → 004**. The renderer uses overlapping video regions on wider shots. Separate experimental code in `scripts/turn_trial.py` compares lip opening changes across two faces in two-second intervals. It requires one clearly moving mouth and one quiet mouth. On the 20 abstained public excerpts and four extra controls, it emitted three readings, reducing caption edits by just one overall. It remains outside the player. There is no audio-based speaker selection in silent playback.
 

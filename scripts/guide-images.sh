@@ -11,4 +11,4 @@ if cmp -s "$out/reading.png" "$out/guesses.png"; then
     echo "The caption did not change. Check the pause time before updating the manual." >&2
     exit 1
 fi
-cp "$out"/{header,library,controls,reading,guesses,key,mesh,setup,tools,prediction,score}.png "$out/audio/turns.png" Viewer/Guide/
+cp "$out"/{header,library,controls,reading,guesses,key,mesh,slider,setup,tools,prediction,score}.png "$out/audio/turns.png" Viewer/Guide/

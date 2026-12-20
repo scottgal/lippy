@@ -16,8 +16,13 @@ public static class VisualReview
         string[] args = player ? [worker, video, "--player"] : cubic ? [worker, video, "--cubic"] : context ? [worker, video, "--review"] : [worker, video];
         if (player && focus is { } area)
             args = [worker, video, "--focus", FormattableString.Invariant($"{area.X}"), FormattableString.Invariant($"{area.Y}")];
-        var words = JsonSerializer.Deserialize<LipWord[]>(Lab.Run(python, args)) ?? throw new InvalidDataException("No evidence returned.");
-        if (words.Any(w => w.Strength is < 0 or > 1.001 || w.Options.Length == 0 || w.Options[0] != w.Word || w.Votes is < 1 or > 3 ||
+        return Parse(Lab.Run(python, args));
+    }
+
+    internal static LipWord[] Parse(string json)
+    {
+        var words = JsonSerializer.Deserialize<LipWord[]>(json) ?? throw new InvalidDataException("No evidence returned.");
+        if (words.Any(w => w.Frame < 0 || w.RegionStart < 0 || w.RegionEnd <= w.RegionStart || w.Strength is < 0 or > 1.001 || w.Options.Length == 0 || w.Options[0] != w.Word || w.Votes is < 1 or > 3 ||
                         w.Choice is < -1 || w.Choice >= w.Options.Length))
             throw new InvalidDataException("Invalid review choice.");
         return words;

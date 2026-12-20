@@ -7,7 +7,7 @@ using Whisper.net;
 
 namespace ReadMyLips;
 
-public record Clip(string File, double Duration, bool Audio);
+public record Clip(string File, double Duration, bool Audio, string? OriginalGif = null);
 public record Trial(double Start, double End, double X = .5, double Y = .5, double Zoom = 1,
     int Width = 0, int Fps = 0, int Hz = 0, string Restoration = "None", string Control = "None", bool CompareAudio = false);
 public record Reading(string Source, string Text, long Milliseconds, string? Decoder = null, LipWord[]? Evidence = null);
@@ -44,7 +44,7 @@ public static class Lab
     public static void Frame(string file, double at, string target) =>
         Run("ffmpeg", "-v", "error", "-y", "-ss", N(at), "-i", file, "-frames:v", "1", "-vf", "scale=960:640:force_original_aspect_ratio=decrease,setsar=1", target);
 
-    public static void Prepare(Clip clip, Trial t, string dir)
+    public static void Prepare(Clip clip, Trial t, string dir, bool inputOnly = false)
     {
         if (t.Start < 0 || t.End > clip.Duration + .001 || t.End - t.Start is < .1 or > 30.001 || t.Zoom < 1)
             throw new ArgumentException("Select between 0.1 and 30 seconds.");
@@ -61,6 +61,7 @@ public static class Lab
         if (t.Control == "No evidence") return;
         Run("ffmpeg", [..input,"-map","0:v:0","-an","-map_metadata","-1","-vf",string.Join(',',filters),
             "-t",N(t.End-t.Start),"-pix_fmt","yuv420p","-c:v","libx264","-crf","14",PathFor("input.mp4")]);
+        if (inputOnly) return;
         if (audio)
             Run("ffmpeg", [.. input, "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", t.Hz == 0 ? "16000" : N(t.Hz), PathFor("input.wav")]);
         var vf = t.Restoration switch
@@ -142,6 +143,6 @@ public class Journal(string file)
         c.ExecuteNonQuery();
     }
     public void Commit(string id, Clip clip, Trial trial, IEnumerable<Reading> evidence, string guess, SpeakerMap? speakers = null) =>
-        Write("INSERT INTO predictions(id,payload) VALUES($id,$json)", id, new { clip, trial, evidence, guess, speakers });
+        Write("INSERT INTO predictions(id,payload) VALUES($id,$json)", id, new { clip = clip.OriginalGif == null ? clip : clip with { File = clip.OriginalGif }, trial, evidence, guess, speakers });
     public void Record(string id, ErrorRates rates, Dictionary<string, ErrorRates>? comparisons = null) => Write("INSERT INTO scores VALUES($id,$json)", id, new { rates, comparisons });
 }

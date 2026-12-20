@@ -2,9 +2,13 @@
 
 ## Get started
 
-Choose Open video and pick a local recording you have permission to analyse. For a first try, look for one person facing the camera, with their eyes, nose and lips in view.
+Drop a video or animated GIF into the player, or choose Open video. Use recordings you have permission to analyse. For a first try, look for one person facing the camera, with their eyes, nose and lips in view.
 
 ![Player header with Samples, Open video, Experiments and the question mark](header.png)
+
+### Animated GIFs
+
+The player reads one loop, then stops. Press Play to replay it. It makes a temporary silent video at 25 frames per second, rounding frame delays to that timeline. Short or low-resolution animations may give no reading.
 
 ### Try a sample in the source build
 
@@ -42,7 +46,7 @@ In this example the speaker’s reference caption includes “send it down to Fl
 
 ## Choose a face
 
-Pause and click near the centre of a face. The green square marks the fixed area the reader will check when you press Play. It stays in the same place after a camera cut. Pause and click again if the speaker moves, or choose Clear area to return to automatic reading. Changing the area clears the previous subtitles. A different person entering the square can produce words too.
+Pause and click near the centre of a face. The green square marks the fixed area where the centre of the face should stay. The reader uses a wider crop to see the whole face. It stays in the same place after a camera cut. Pause and click again if the speaker moves, or choose Clear area to return to automatic reading. Changing the area clears the previous subtitles. A different person entering the square can produce words too.
 
 ## Face mesh
 
@@ -50,9 +54,11 @@ Choose Face mesh to trace visible faces. The blue-green lines follow facial land
 
 ![Close-up of a face with the mesh and lip contours on the NASA sample](mesh.png)
 
+![Wireframe opacity slider beside Hide mesh](slider.png)
+
 ### Inspect the fit
 
-Pause and drag the position slider to inspect the fit. Choose Hide mesh for the original image. The lines appear on a temporary silent copy. They never enter the lip reader.
+Pause and drag the position slider to inspect the fit. Choose Hide mesh for the original image. Use the small slider beside Hide mesh to fade the lines while playing or paused. The slider changes only the overlay. The lip reader always sees the original pixels.
 
 Several faces can have outlines at once. The lines alone cannot tell you who is speaking. If the outline jumps between faces, try isolating one speaker in Experiments.
 

@@ -60,6 +60,12 @@ actions:
   - type: Screenshot
     value: overlay
   - type: Screenshot
+    x: 954
+    y: 753
+    x2: 1177
+    y2: 813
+    value: slider
+  - type: Screenshot
     x: 438
     y: 130
     x2: 752

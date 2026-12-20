@@ -11,10 +11,26 @@ public partial class Studio
 
     (double X, double Y)? focusArea;
 
+    readonly PlayerWorker reader = new(Environment.GetEnvironmentVariable("RML_PYTHON") ??
+        Path.Combine(Root, ".venv", "bin", "python"), Path.Combine(Root, "workers", "visual_review.py"));
+    CancellationTokenSource pending = new();
+    readonly SemaphoreSlim preparation = new(1);
+    LipWord? displayed;
+    bool displayedGuesses;
+
+    void ResetWindows()
+    {
+        pending.Cancel();
+        pending.Dispose();
+        pending = new();
+        windows.Clear();
+        displayed = null;
+    }
+
     void SetArea((double X, double Y)? area)
     {
         focusArea = area;
-        windows.Clear();
+        ResetWindows();
         Mark();
         DrawWords();
     }
@@ -37,6 +53,8 @@ public partial class Studio
         Experiment.Click += async (_, _) => await Guard(async () =>
         {
             Stop();
+            displayed = null;
+            StillMesh.Show(null, 0);
             readerMode = !readerMode;
             Report.IsVisible = false;
             Workbench.IsVisible = Open.IsEnabled = Samples.IsEnabled = true;
@@ -98,23 +116,24 @@ public partial class Studio
         var end = Math.Min(start + Chunk, video.Duration);
         if (end - start < .1) return windows[index] = Task.FromResult(Array.Empty<LipWord>());
         var useSample = sampleId != null && !video.Audio && start == 0 && end == video.Duration;
-        return windows[index] = Task.Run(() =>
+        var token = pending.Token;
+        return windows[index] = Task.Run(async () =>
         {
-            var python = Environment.GetEnvironmentVariable("RML_PYTHON") ?? Path.Combine(Root, ".venv", "bin", "python");
-            var folder = Directory.CreateTempSubdirectory("rml-silent-").FullName;
+            await preparation.WaitAsync(token);
             try
             {
                 // The worker independently rejects anything except a single video stream.
-                if (!useSample) Lab.Prepare(video, new Trial(start, end), folder);
-                return VisualReview.Inspect(python, Path.Combine(Root, "workers", "visual_review.py"),
-                    useSample ? video.File : Path.Combine(folder, "input.mp4"), false, player: true, focus: area);
+                if (useSample) return await reader.ReadAsync(video.File, area, token);
+                var folder = Directory.CreateTempSubdirectory("rml-silent-");
+                try
+                {
+                    Lab.Prepare(video, new Trial(start, end), folder.FullName, inputOnly: true);
+                    return await reader.ReadAsync(Path.Combine(folder.FullName, "input.mp4"), area, token);
+                }
+                finally { folder.Delete(true); }
             }
-            catch (Exception ex) when (ex.Message.Contains("Multiple prominent faces"))
-            {
-                return Array.Empty<LipWord>();
-            }
-            finally { Directory.Delete(folder, true); }
-        });
+            finally { preparation.Release(); }
+        }, token);
     }
 
     async Task PlayReader()
@@ -126,14 +145,14 @@ public partial class Studio
         Play.Content = "Reading…";
         try
         {
-            if (ShowMesh) await Task.WhenAll(ReadWindow(index), DisplaySource(index));
+            if (ShowMesh) await Task.WhenAll(ReadWindow(index), EnsureMesh(index));
             else await ReadWindow(index);
             DrawWords();
             await Start(false);
             if ((index + 1) * Chunk < clip!.Duration)
             {
                 _ = ReadWindow(index + 1);
-                if (ShowMesh) _ = MeshVideo(index + 1);
+                if (ShowMesh) _ = EnsureMesh(index + 1);
             }
         }
         catch
@@ -148,12 +167,17 @@ public partial class Studio
     {
         var index = WindowIndex;
         if (Seek.Value >= Seek.Maximum) return;
+        if (ShowMesh && !meshes.ContainsKey(index)) _ = EnsureMesh(index);
         if (!windows.TryGetValue(index, out var task) || !task.IsCompletedSuccessfully)
         {
             Stop();
             _ = Guard(PlayReader);
         }
-        else if ((index + 1) * Chunk < clip!.Duration) _ = ReadWindow(index + 1);
+        else if ((index + 1) * Chunk < clip!.Duration)
+        {
+            _ = ReadWindow(index + 1);
+            if (ShowMesh && !meshes.ContainsKey(index + 1)) _ = EnsureMesh(index + 1);
+        }
     }
 
     void DrawWords()
@@ -171,6 +195,10 @@ public partial class Studio
         else if (clip != null) Notice.Text = "Press Play or click a face to focus";
         var cue = VisualReview.Cue(words, Seek.Value - index * Chunk);
         Subtitle.IsVisible = LiveCaption.IsVisible = cue.Length > 0;
+        // VLC ticks at 10 Hz. Keep the existing text runs while the phrase is unchanged.
+        if (cue.Length > 0 && ReferenceEquals(displayed, cue[0]) && displayedGuesses == showGuesses) return;
+        displayed = cue.FirstOrDefault();
+        displayedGuesses = showGuesses;
         foreach (var label in new[] { Caption, LiveCaption })
         {
             label.Inlines!.Clear();

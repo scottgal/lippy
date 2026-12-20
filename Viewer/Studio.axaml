@@ -1,4 +1,4 @@
-<Window xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns:local="using:ReadMyLips" xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  x:Class="ReadMyLips.Studio" Title="lippy" Background="#101116" Width="1190" Height="820" MinWidth="970" MinHeight="690">
  <Window.Styles>
   <Style Selector="TextBlock"><Setter Property="Foreground" Value="#F4F3FA"/></Style>
@@ -33,14 +33,18 @@
     <Border Background="#08090C" CornerRadius="16" ClipToBounds="True">
      <Grid>
       <Image x:Name="Screen" Stretch="Uniform" Cursor="Cross"/>
+      <local:FaceOverlay x:Name="StillMesh" IsHitTestVisible="False"/>
       <vlc:VideoView x:Name="Video" IsVisible="False">
-       <TextBlock x:Name="LiveCaption" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="#DA000000" Margin="24" Padding="14,7" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3"/>
+       <Grid IsHitTestVisible="False">
+        <local:FaceOverlay x:Name="LiveMesh"/>
+        <TextBlock x:Name="LiveCaption" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="#DA000000" Margin="24" Padding="14,7" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3"/>
+       </Grid>
       </vlc:VideoView>
       <Border x:Name="Target" BorderBrush="#CEFF83" BorderThickness="2" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False"/>
       <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
        <Path Data="M 0,18 L 0,0 18,0 M 86,0 L 104,0 104,18 M 104,52 L 104,70 86,70 M 18,70 L 0,70 0,52 M 22,35 Q 45,21 52,29 Q 60,21 82,35 Q 52,64 22,35 M 22,35 Q 52,39 82,35" Stroke="#C3AAFF" StrokeThickness="3" HorizontalAlignment="Center"/>
        <TextBlock Text="What did they say?" FontWeight="Bold" FontSize="28" HorizontalAlignment="Center"/>
-       <TextBlock Classes="note" Text="Choose a video with a clear view of one face." HorizontalAlignment="Center"/>
+       <TextBlock Classes="note" Text="Drop a video or animated GIF here. One clear face works best." HorizontalAlignment="Center"/>
        <Button x:Name="Choose" Classes="primary" Padding="24,12" Content="Open video" HorizontalAlignment="Center"/>
        <TextBlock x:Name="OpenError" IsVisible="False" TextWrapping="Wrap" MaxWidth="440" Foreground="#FFCD77" HorizontalAlignment="Center"/>
       </StackPanel>
@@ -168,7 +172,11 @@
     <TextBlock Foreground="#98F2C7" Text="●  Stronger evidence" ToolTip.Tip="All three mouth crops agree and the visual signal is strong. Words can still be wrong."/>
     <TextBlock Foreground="#FFCD77" Text="●  Uncertain" ToolTip.Tip="Lower evidence or disagreement between crops. An ellipsis hides a guess."/>
    </StackPanel>
-   <Button Grid.Column="3" x:Name="Mesh" Content="Face mesh" Padding="12,7" ToolTip.Tip="Overlay facial landmarks and lip contours"/>
+   <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+    <Slider x:Name="MeshOpacity" Width="94" Height="50" Margin="0,-10" Minimum="0" Maximum="100" Value="85" SmallChange="5" LargeChange="10"
+            IsVisible="False" VerticalAlignment="Center" AutomationProperties.Name="Wireframe opacity" ToolTip.Tip="Wireframe opacity"/>
+    <Button x:Name="Mesh" VerticalAlignment="Center" Content="Face mesh" Padding="12,7" ToolTip.Tip="Overlay facial landmarks and lip contours"/>
+   </StackPanel>
    <Button Grid.Column="2" x:Name="Details" Content="Show guesses" Padding="12,7"/>
   </Grid>
   <TextBlock Grid.Row="2" x:Name="Status" Classes="note" MaxLines="2" Text="Use recordings you have permission to analyse. Select up to 30 seconds."/>

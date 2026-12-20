@@ -4,6 +4,7 @@ using ReadMyLips;
 using Whisper.net;
 
 var root = Path.GetFullPath("../../../../", AppContext.BaseDirectory);
+if (args is ["--player-perf", ..]) { await PlayerPerf.Run(root, args[1..]); return; }
 var corpus = Path.Combine(root, "data", "corpus");
 var run = Path.Combine(root, "runs", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
 Directory.CreateDirectory(run);

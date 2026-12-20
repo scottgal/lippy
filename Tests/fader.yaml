@@ -1,0 +1,37 @@
+name: wireframe-opacity
+default_delay: 300
+actions:
+  - type: Wait
+    value: "1300"
+  - type: Click
+    target: "name=Mesh"
+  - type: Wait
+    value: "6800"
+  - type: Expect
+    target: "name=MeshOpacity"
+    matcher: IsVisible
+  - type: Screenshot
+    value: full
+  - type: Screenshot
+    x: 954
+    y: 753
+    x2: 1177
+    y2: 813
+    value: slider
+  - type: Screenshot
+    x: 438
+    y: 130
+    x2: 752
+    y2: 430
+    value: mesh
+  - type: MouseMove
+    x: 997
+    y: 785
+  - type: MouseDown
+    x: 997
+    y: 785
+  - type: MouseUp
+    x: 997
+    y: 785
+  - type: Screenshot
+    value: faded

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -77,6 +78,18 @@ public partial class Studio : Window
         InitialiseMesh();
         Track.Click += async (_, _) => await Guard(TrackMouth);
         Open.Click += async (_, _) => await Guard(Load);
+        DragDrop.SetAllowDrop(StudioPage, true);
+        StudioPage.AddHandler(DragDrop.DragOverEvent, (_, e) =>
+        {
+            e.DragEffects = DropPath(e) == null ? DragDropEffects.None : DragDropEffects.Copy;
+            e.Handled = true;
+        });
+        StudioPage.AddHandler(DragDrop.DropEvent, async (_, e) =>
+        {
+            if (DropPath(e) is not { } path) return;
+            e.Handled = true;
+            await Guard(() => OpenLocalVideo(path));
+        });
         Choose.Click += async (_, _) => await Guard(Load);
         Reset.Click += async (_, _) => await Guard(NewTrial);
         Build.Click += async (_, _) => await Guard(Prepare);
@@ -168,13 +181,6 @@ public partial class Studio : Window
         timer.Tick += (_, _) =>
         {
             if (player == null) return;
-            if (player.State == VLCState.Ended && ShowMesh && playbackOffset + Chunk < Seek.Maximum - .04)
-            {
-                Stop();
-                SetTime(playbackOffset + Chunk);
-                _ = Guard(PlayReader);
-                return;
-            }
             if (player.State is VLCState.Ended or VLCState.Error || (!readerMode && current == clip?.File && trial != null && player.Time >= trial.End * 1000))
             {
                 Stop();
@@ -182,7 +188,7 @@ public partial class Studio : Window
                 return;
             }
             // VLC initially reports zero while seeking to a requested start time.
-            var position = playbackOffset + player.Time / 1000d;
+            var position = player.Time / 1000d;
             if (position >= playbackStart && position >= Seek.Value)
             {
                 SetTime(position);
@@ -249,6 +255,8 @@ public partial class Studio : Window
         };
         Closed += (_, _) =>
         {
+            pending.Cancel();
+            reader.Dispose();
             Video.MediaPlayer = null;
             player?.Dispose();
             vlc?.Dispose();
@@ -269,10 +277,10 @@ public partial class Studio : Window
             Status.Text = ex.Message;
             if (readerMode && clip == null)
             {
-                OpenError.Text = "Couldn’t open this video. Try a different file or a sample.";
+                OpenError.Text = ex is GifException ? ex.Message : "Couldn’t open this video. Try a different file or a sample.";
                 OpenError.IsVisible = true;
             }
-            else if (readerMode) Notice.Text = "Couldn’t read this video. See the user guide for help.";
+            else if (readerMode) Notice.Text = ex is GifException ? ex.Message : "Couldn’t read this video. See the user guide for help.";
         }
         finally { IsEnabled = true; }
     }
@@ -281,9 +289,18 @@ public partial class Studio : Window
         var files = await StorageProvider.OpenFilePickerAsync(new() { Title = title, FileTypeFilter = [new(title) { Patterns = patterns }] });
         return files.Count == 0 ? null : files[0].TryGetLocalPath();
     }
+    static readonly string[] VideoPatterns = ["*.gif", "*.mp4", "*.mkv", "*.mov", "*.webm", "*.avi", "*.m4v"];
+
+    string? DropPath(DragEventArgs e)
+    {
+        if (!IsEnabled || !readerMode || e.DataTransfer.TryGetFiles() is not [IStorageFile file]) return null;
+        var path = file.TryGetLocalPath();
+        return path != null && VideoPatterns.Contains("*" + Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) ? path : null;
+    }
+
     async Task Load()
     {
-        var path = await Pick("Open local video", "*.mp4", "*.mkv", "*.mov", "*.webm", "*.avi", "*.m4v");
+        var path = await Pick("Open video or animated GIF", VideoPatterns);
         if (path == null) return;
         await OpenLocalVideo(path);
     }
@@ -297,7 +314,25 @@ public partial class Studio : Window
     async Task LoadFile(string path, string? name)
     {
         Stop();
-        clip = await Task.Run(() => Lab.Probe(path));
+        Library.IsVisible = false;
+        if (Path.GetExtension(path).Equals(".gif", StringComparison.OrdinalIgnoreCase))
+        {
+            if (clip == null)
+            {
+                OpenError.Text = "Opening animation…";
+                OpenError.IsVisible = true;
+            }
+            else Notice.Text = "Opening animation…";
+        }
+        var previous = clip;
+        var opened = await Task.Run(() => GifInput.Open(path, temp));
+        await stopped;
+        clip = opened;
+        if (previous?.OriginalGif != null)
+        {
+            try { File.Delete(previous.File); }
+            catch (IOException) { /* Retry with the temporary directory on close. */ }
+        }
         ++request;
         showGuesses = false;
         Details.Content = "Show guesses";
@@ -305,7 +340,7 @@ public partial class Studio : Window
         Samples.SelectedItem = name;
         experimentView = null;
         focusArea = null;
-        windows.Clear();
+        ResetWindows();
         meshes.Clear();
         SetMesh(false);
         LayoutReader();
@@ -408,9 +443,10 @@ public partial class Studio : Window
         var image = Path.Combine(temp, $"{ticket}.png");
         var at = Math.Clamp(Seek.Value, 0, Math.Max(0, Seek.Maximum - .05));
         var index = (int)(at / Chunk);
-        var path = await DisplaySource(index);
+        var path = current;
+        await EnsureMesh(index);
         if (ticket != request) return;
-        if (path != current) at -= index * Chunk;
+
         try
         {
             await Task.Run(() => Lab.Frame(path, at, image));
@@ -418,6 +454,7 @@ public partial class Studio : Window
             var old = Screen.Source as Bitmap;
             Screen.Source = new Bitmap(image);
             old?.Dispose();
+            ShowFrame(StillMesh, at);
             Mark();
         }
         catch (Exception ex) { if (ticket == request) Status.Text = ex.Message; }
@@ -435,7 +472,8 @@ public partial class Studio : Window
         if (readerMode && focusArea is { } area && Screen.Source != null && !timer.IsEnabled)
         {
             var bounds = ImageBounds();
-            var size = .44 * Math.Min(bounds.Width, bounds.Height);
+            // Show the accepted nose position, not the larger landmark detector crop.
+            var size = 2 * .32 * .44 * Math.Min(bounds.Width, bounds.Height);
             Target.Width = Target.Height = size;
             Target.Margin = new Thickness(
                 bounds.X + Math.Clamp(area.X * bounds.Width - size / 2, 0, bounds.Width - size),
@@ -558,17 +596,16 @@ public partial class Studio : Window
             Video.MediaPlayer = player;
         }
         ++request;
-        var path = await DisplaySource(WindowIndex);
-        playbackOffset = path == current ? 0 : WindowIndex * Chunk;
+        await EnsureMesh(WindowIndex);
+        var path = current;
         Video.IsVisible = true;
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         using var media = new Media(vlc!, path, FromType.FromPath);
         media.AddOption(":no-spu");
-        if (ShowMesh && OperatingSystem.IsMacOS()) media.AddOption(":avcodec-hw=none");
         if (!audio) media.AddOption(":no-audio");
-        var at = Seek.Value - playbackOffset;
+        var at = Seek.Value;
         if (!readerMode && current == clip!.File && trial != null && (at < trial.Start || at >= trial.End)) at = trial.Start;
-        playbackStart = playbackOffset + at;
+        playbackStart = at;
         media.AddOption(":start-time=" + at.ToString(CultureInfo.InvariantCulture));
         if (!readerMode && current == clip!.File && trial != null) media.AddOption(":stop-time=" + trial.End.ToString(CultureInfo.InvariantCulture));
         if (!player.Play(media)) { Video.IsVisible = false; throw new Exception("VLC could not play this clip."); }
@@ -576,11 +613,19 @@ public partial class Studio : Window
         Play.Content = "Ⅱ  Pause";
         Target.IsVisible = false;
         timer.Start();
+        if (ShowMesh)
+        {
+            lastTime = -1;
+            ShowFrame(LiveMesh, at);
+            meshTimer.Start();
+        }
     }
     void Stop()
     {
         var wasPlaying = timer.IsEnabled;
         timer.Stop();
+        meshTimer.Stop();
+        LiveMesh.Show(null, 0);
         if (!readerMode) { LiveCaption.Text = Guess.Text; LiveCaption.IsVisible = Subtitle.IsVisible; }
         // VLC may wait for the native view to release a frame on the UI thread.
         if (wasPlaying && player != null) stopped = Task.Run(player.Stop);

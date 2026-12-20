@@ -5,9 +5,11 @@ namespace ReadMyLips;
 
 public partial class Studio
 {
-    readonly Dictionary<int, Task<string>> meshes = [];
+    readonly Dictionary<int, Task<FaceTrack>> meshes = [];
     bool meshEnabled;
-    double playbackOffset;
+    readonly Avalonia.Threading.DispatcherTimer meshTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    readonly System.Diagnostics.Stopwatch meshClock = new();
+    long lastTime = -1;
     bool ShowMesh => readerMode && meshEnabled;
 
     void InitialiseMesh()
@@ -20,25 +22,31 @@ public partial class Studio
                 {
                     await LoadFile(fixture, null);
                     SetMesh(true);
-                    await Task.WhenAll(MeshVideo(0),MeshVideo(1),ReadWindow(1));
+                    await Task.WhenAll(MapFaces(0),MapFaces(1),ReadWindow(1));
                     SetTime(11.2);
                     await Preview();
                     await Start(false);
                     for (int i = 0; i < 70 && Seek.Value < 12.3; ++i) await Task.Delay(100);
-                    if (playbackOffset != 12 || Seek.Value < 12.3 || player!.VoutCount == 0)
+                    if (LiveMesh.Bounds.Width <= 0 || Seek.Value < 12.3 || player!.VoutCount == 0)
                         throw new Exception($"Overlay transition failed at {Seek.Value} s");
+                    if (!LiveMesh.HasFaces) throw new Exception("Missing live face geometry");
+                    MeshOpacity.Value = 20;
+                    if (Math.Abs(LiveMesh.Opacity - .2) > .001 || !timer.IsEnabled)
+                        throw new Exception("Live mesh fade failed");
                     Stop();
                     SetTime(13.5);
                     await Preview();
+                    if (!StillMesh.HasFaces || Math.Abs(StillMesh.Opacity - .2) > .001)
+                        throw new Exception("Paused mesh fade failed");
                     await Start(false);
                     await Task.Delay(1100);
-                    if (playbackOffset != 12 || Seek.Value < 13.5 || player.VoutCount == 0)
+                    if (LiveMesh.Bounds.Width <= 0 || Seek.Value < 13.5 || player.VoutCount == 0)
                         throw new Exception("Mesh seek failed");
                     Stop();
                     SetMesh(false);
                     await Start(false);
                     await Task.Delay(1100);
-                    if (playbackOffset != 0 || Seek.Value < 13.5 || player.VoutCount == 0)
+                    if (LiveMesh.HasFaces || Seek.Value < 13.5 || player.VoutCount == 0)
                         throw new Exception("Original video seek failed");
                     Console.WriteLine($"Mesh transition and seek passed at {Seek.Value}s");
                 }
@@ -46,76 +54,100 @@ public partial class Studio
                 finally { Close(); }
             };
 #endif
+        meshTimer.Tick += (_, _) =>
+        {
+            if (player == null || !ShowMesh) return;
+            // VLC updates its time less often than the 25 fps landmark track.
+            var now = player.Time;
+            if (now != lastTime)
+            {
+                lastTime = now;
+                meshClock.Restart();
+            }
+            var time = Math.Max(playbackStart, (now + Math.Min(300, meshClock.ElapsedMilliseconds)) / 1000d);
+            ShowFrame(LiveMesh, time);
+        };
+        MeshOpacity.ValueChanged += (_, _) => SetOpacity();
+        SetOpacity();
         Mesh.Click += async (_, _) => await Guard(async () =>
         {
-            var resume = timer.IsEnabled;
-            Stop();
             SetMesh(!meshEnabled);
-            if (resume) await PlayReader();
-            else await Preview();
+            if (!ShowMesh) return;
+            await EnsureMesh(WindowIndex);
+            if (!ShowMesh) return;
+            if (timer.IsEnabled) meshTimer.Start();
+            else ShowFrame(StillMesh, Seek.Value);
         });
+    }
+
+    void SetOpacity()
+    {
+        LiveMesh.Opacity = StillMesh.Opacity = MeshOpacity.Value / 100;
     }
 
     void SetMesh(bool on)
     {
         meshEnabled = on;
+        MeshOpacity.IsVisible = on;
         Mesh.Content = on ? "Hide mesh" : "Face mesh";
         Mesh.Classes.Set("primary", on);
+        if (!on)
+        {
+            meshTimer.Stop();
+            StillMesh.Show(null, 0);
+            LiveMesh.Show(null, 0);
+        }
     }
 
-    async Task<string> MeshVideo(int index)
+    void ShowFrame(FaceOverlay overlay, double seconds)
     {
-        if (meshes.TryGetValue(index, out var task)) return await task;
-        foreach (var old in meshes.Keys.Where(i => Math.Abs(i-index)>1 && meshes[i].IsCompletedSuccessfully).ToArray())
-        {
-            try { File.Delete(meshes[old].Result); }
-            catch (IOException) { continue; }
+        var index = (int)(seconds / Chunk);
+        if (ShowMesh && meshes.TryGetValue(index, out var task) && task.IsCompletedSuccessfully)
+            overlay.Show(task.Result, (int)((seconds - index * Chunk) * 25));
+        else overlay.Show(null, 0);
+    }
+
+    Task<FaceTrack> MapFaces(int index)
+    {
+        if (meshes.TryGetValue(index, out var cached)) return cached;
+        foreach (var old in meshes.Keys.Where(i => Math.Abs(i-index)>1 && meshes[i].IsCompleted).ToArray())
             meshes.Remove(old);
-        }
         var video = clip!;
         var start = Chunk * index;
         var duration = Math.Min(Chunk,video.Duration-start);
-        var path = Path.Combine(temp, Guid.NewGuid().ToString("N")+".mp4");
         var python = Environment.GetEnvironmentVariable("RML_TRACK_PYTHON") ??
             Environment.GetEnvironmentVariable("RML_PYTHON") ?? Path.Combine(Root,".venv","bin","python");
-        task = Task.Run(() =>
+        return meshes[index] = Task.Run(() =>
         {
-            var json = Lab.Run(python, Path.Combine(Root,"workers","face_mesh.py"),video.File,path,
+            var json = Lab.Run(python, Path.Combine(Root,"workers","face_mesh.py"),video.File,
                 start.ToString(CultureInfo.InvariantCulture),duration.ToString(CultureInfo.InvariantCulture));
-            using var report = JsonDocument.Parse(json);
-            if (report.RootElement.GetProperty("frames").GetInt32() < 1)
-                throw new InvalidDataException("No frames rendered.");
-            return path;
+            var result = JsonSerializer.Deserialize<FaceTrack>(json);
+            if (result == null || result.Frames.Length == 0)
+                throw new InvalidDataException("No frames mapped.");
+            return result;
         });
-        meshes[index] = task;
-        try { return await task; }
-        catch
-        {
-            if (meshes.GetValueOrDefault(index)==task) meshes.Remove(index);
-            throw;
-        }
     }
 
-    async Task<string> DisplaySource(int index)
+    async Task EnsureMesh(int index)
     {
-        if (!ShowMesh) return current;
-        if (!meshes.TryGetValue(index,out var task) || !task.IsCompletedSuccessfully)
-            Notice.Text = "Mapping faces…";
+        if (!ShowMesh || index * Chunk >= clip!.Duration) return;
+        var task = MapFaces(index);
+        if (!task.IsCompleted) Notice.Text = "Mapping faces…";
         try
         {
-            var path = await MeshVideo(index);
-            if (ShowMesh && index==WindowIndex) DrawWords();
-            return path;
+            await task;
+            if (ShowMesh && index == WindowIndex) DrawWords();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex);
-            if (ShowMesh && index==WindowIndex)
+            if (meshes.GetValueOrDefault(index) != task) return;
+            meshes.Remove(index);
+            if (ShowMesh && index == WindowIndex)
             {
                 SetMesh(false);
-                Notice.Text="Mesh unavailable. Check the face landmark model.";
+                Notice.Text = "Mesh unavailable. Check the face landmark model.";
             }
-            return current;
         }
     }
 }

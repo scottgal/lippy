@@ -1,4 +1,4 @@
-"""Silent, frame-locked visualisation. Its output must never feed a decoder."""
+"""Timed geometry for the player. The overlay never enters the decoder."""
 from pathlib import Path
 import json
 import subprocess
@@ -23,35 +23,6 @@ def edges(*names):
 mesh = edges('TESSELATION')
 outline = edges('LEFT_EYE','RIGHT_EYE','FACE_OVAL','LEFT_EYEBROW','RIGHT_EYEBROW','NOSE')
 lips = edges('LIPS')
-
-
-def paint(frame, points):
-    # Blend only within the face bounds. Coordinates use four subpixel bits.
-    h,w = frame.shape[:2]
-    lo = np.maximum(0,np.floor(points.min(0)).astype(int)-8)
-    hi = np.minimum([w,h],np.ceil(points.max(0)).astype(int)+8)
-    roi = frame[lo[1]:hi[1],lo[0]:hi[0]]
-    if not roi.size:
-        return
-    p = np.rint((points-lo)*16).astype(np.int32)
-    size = hi[0]-lo[0]
-    layer = roi.copy()
-    if size >= 70:
-        cv2.polylines(layer,p[mesh],False,(255,226,106),1,cv2.LINE_AA,4)
-        opacity = min(.36,size/440)
-        cv2.addWeighted(layer,opacity,roi,1-opacity,0,roi)
-    layer[:] = roi
-    cv2.polylines(layer,p[outline],False,(245,255,135),1,cv2.LINE_AA,4)
-    for idx in [10,152,234,454,33,263,1,168,70,300]:
-        cv2.circle(layer,tuple(p[idx]),21,(255,255,192),-1,cv2.LINE_AA,4)
-    cv2.addWeighted(layer,.74,roi,.26,0,roi)
-    layer[:] = roi
-    thickness = 2 if size>240 else 1
-    cv2.polylines(layer,p[lips],False,(70,30,90),thickness+2,cv2.LINE_AA,4)
-    cv2.addWeighted(layer,.50,roi,.50,0,roi)
-    cv2.polylines(roi,p[lips],False,(145,134,255),thickness,cv2.LINE_AA,4)
-    for idx in ([61,291,0,17,13,14] if size>120 else [61,291]):
-        cv2.circle(roi,tuple(p[idx]),24 if size>160 else 14,(217,229,255),-1,cv2.LINE_AA,4)
 
 
 def locate(detector,frame,time):
@@ -83,7 +54,7 @@ def analyse(frame, detectors, time, tiled):
     return faces
 
 
-def render(source, dest, start, duration):
+def render(source, start, duration):
     from contextlib import ExitStack
     info = json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
               '-show_entries','stream=width,height:stream_side_data=rotation','-of','json',source]))['streams'][0]
@@ -95,29 +66,26 @@ def render(source, dest, start, duration):
     raw = ['-f','rawvideo','-pix_fmt','bgr24']
     decode = ['ffmpeg','-v','error','-ss',start,'-i',source,'-t',duration,'-map','0:v:0','-an',
               '-vf',f'fps=25,scale={w}:{h}',*raw,'pipe:1']
-    encode = ['ffmpeg','-v','error','-y',*raw,'-s',f'{w}x{h}','-r','25','-i','pipe:0','-an',
-              '-c:v','libx264','-preset','veryfast','-bf','0','-g','25','-crf','14','-pix_fmt','yuv420p',dest]
-    count = visible = 0
+    frames = []
     with ExitStack() as stack:
         detectors = [stack.enter_context(tracker()) for _ in range(3)]
-        with subprocess.Popen(decode,stdout=subprocess.PIPE) as src, subprocess.Popen(encode,stdin=subprocess.PIPE) as dst:
-            tiled = False
-            while buf := src.stdout.read(w*h*3):
-                frame = np.frombuffer(buf,np.uint8).reshape(h,w,3).copy()
-                if count==0:
-                    first = analyse(frame,detectors,0,False)
-                    tiled = w>1.35*h and (not first or max(np.ptp(p[:,0]) for p in first)<.2*w)
-                faces = analyse(frame,detectors,40*count+1,tiled)
-                for points in faces:
-                    paint(frame,points)
-                dst.stdin.write(frame)
-                visible += bool(faces)
-                count += 1
-            dst.stdin.close()
-            if src.wait() or dst.wait() or not count:
-                raise RuntimeError('Cannot render face mesh')
-    print(json.dumps(dict(frames=count,visible=visible)))
+        with subprocess.Popen(decode, stdout=subprocess.PIPE) as src:
+            try:
+                while buf := src.stdout.read(w*h*3):
+                    frame = np.frombuffer(buf,np.uint8).reshape(h,w,3)
+                    if not frames:
+                        first = analyse(frame,detectors,0,False)
+                        tiled = w>1.35*h and (not first or max(np.ptp(p[:,0]) for p in first)<.2*w)
+                    faces = analyse(frame,detectors,40*len(frames)+1,tiled)
+                    # Flat arrays of x/y pairs at 1/16 pixel precision.
+                    frames.append([np.rint(points*16).astype(np.int32).ravel().tolist() for points in faces])
+            finally:
+                src.stdout.close()
+            if src.wait() or not frames:
+                raise RuntimeError("Cannot map faces")
+    print(json.dumps(dict(Width=w,Height=h,Frames=frames,Mesh=mesh.ravel().tolist(),
+                          Outline=outline.ravel().tolist(),Lips=lips.ravel().tolist()),separators=(",",":")))
 
 
-if __name__=='__main__':
+if __name__=="__main__":
     render(*sys.argv[1:])

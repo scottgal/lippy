@@ -1,4 +1,7 @@
+import io
 import itertools
+import json
+from unittest.mock import patch, Mock
 import unittest
 from collections import Counter
 
@@ -8,6 +11,23 @@ from news_samples import windows
 
 
 class VisualPipelineTests(unittest.TestCase):
+    def test_reused_worker_checks_every_stream_and_recovers(self):
+        from visual_review import serve
+        reader = Mock()
+        reader.patches.return_value = None
+        inputs = io.StringIO('{"video":"silent"}\n{"video":"audio"}\n{"video":"last"}\n')
+        out = io.StringIO()
+        video = '{"streams":[{"codec_type":"video"}]}'
+        audio = '{"streams":[{"codec_type":"video"},{"codec_type":"audio"}]}'
+        with patch("sys.stdin", inputs), patch("sys.stdout", out), patch(
+                "visual_review.subprocess.check_output", side_effect=[video,audio,video]):
+            serve(reader)
+        first, rejected, last = map(json.loads, out.getvalue().splitlines())
+        self.assertEqual([], first)
+        self.assertIn("video-only", rejected["error"])
+        self.assertEqual([], last)
+        self.assertEqual(2, reader.patches.call_count)
+
     def test_focus_rejects_static_and_splits_gaps_and_jumps(self):
         from focus import stretches
         points = np.array([[0,0],[10,0],[5,4],[5,8]])

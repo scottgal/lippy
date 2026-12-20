@@ -2,7 +2,7 @@
 # Publish a single self-contained .NET executable in a drag-to-install disk image.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=0.1.0
+version=0.1.1
 mkdir -p data/releases
 out="$PWD/data/releases/lippy-$version-macos-arm64.dmg"
 build=$(mktemp -d)
