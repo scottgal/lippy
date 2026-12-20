@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="512" viewBox="0 0 880 512" role="img" aria-labelledby="title desc"><title id="title">Word error rates for six NASA interviews</title><desc id="desc">Full-rate mesh reduced caption errors for five speakers. Douglas-Bradshaw had one more error. Overall word error rate fell from 36.5% to 30.7%.</desc><rect width="880" height="512" rx="16" fill="#10141f"/><g font-family="Arial, sans-serif" font-size="17" fill="#f5f5ff">
+<text x="25" y="38" font-size="26" text-anchor="start" font-weight="700" fill="#f5f5ff">Does mesh alignment help on new speakers?</text>
+<text x="25" y="70" font-size="16" text-anchor="start" font-weight="400" fill="#c0c6d3">Word error rate  ·  lower is better</text>
+<rect x="402" y="59" width="10" height="10" fill="#c2a8ff"/>
+<text x="422" y="70" font-size="16" text-anchor="start" font-weight="400" fill="#f5f5ff">Detector</text>
+<circle cx="532" cy="64" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="547" y="70" font-size="16" text-anchor="start" font-weight="400" fill="#f5f5ff">Mesh with detector fallback</text>
+<text x="210" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">0%</text>
+<path d="M210 122L210 438" stroke="#343944" stroke-width="1"/>
+<text x="270" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">10%</text>
+<path d="M270 122L270 438" stroke="#343944" stroke-width="1"/>
+<text x="330" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">20%</text>
+<path d="M330 122L330 438" stroke="#343944" stroke-width="1"/>
+<text x="390" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">30%</text>
+<path d="M390 122L390 438" stroke="#343944" stroke-width="1"/>
+<text x="450" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">40%</text>
+<path d="M450 122L450 438" stroke="#343944" stroke-width="1"/>
+<text x="510" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">50%</text>
+<path d="M510 122L510 438" stroke="#343944" stroke-width="1"/>
+<text x="570" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">60%</text>
+<path d="M570 122L570 438" stroke="#343944" stroke-width="1"/>
+<text x="630" y="111" font-size="14" text-anchor="middle" font-weight="400" fill="#adb3c5">70%</text>
+<path d="M630 122L630 438" stroke="#343944" stroke-width="1"/>
+<text x="25" y="111" font-size="15" text-anchor="start" font-weight="400" fill="#adb3c5">Interview</text>
+<text x="737" y="111" font-size="15" text-anchor="end" font-weight="400" fill="#c2a8ff">Detector</text>
+<text x="842" y="111" font-size="15" text-anchor="end" font-weight="400" fill="#85eed3">Mesh</text>
+<text x="25" y="150" font-size="17" text-anchor="start" font-weight="400" fill="#f5f5ff">Prykull</text>
+<text x="737" y="150" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">38.5%</text>
+<text x="842" y="150" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">37.5%</text>
+<path d="M441.25 140L435.0 148" stroke="#9197a7" stroke-width="2"/>
+<rect x="436.25" y="135" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="435.0" cy="148" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="25" y="194" font-size="17" text-anchor="start" font-weight="400" fill="#f5f5ff">Douglas-Bradshaw</text>
+<text x="737" y="194" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">31.3%</text>
+<text x="842" y="194" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">32.5%</text>
+<path d="M397.95180722891564 184L405.18072289156623 192" stroke="#9197a7" stroke-width="2"/>
+<rect x="392.95180722891564" y="179" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="405.18072289156623" cy="192" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="25" y="238" font-size="17" text-anchor="start" font-weight="400" fill="#f5f5ff">Denevi</text>
+<text x="737" y="238" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">23.8%</text>
+<text x="842" y="238" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">16.2%</text>
+<path d="M352.8571428571429 228L307.1428571428571 236" stroke="#9197a7" stroke-width="2"/>
+<rect x="347.8571428571429" y="223" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="307.1428571428571" cy="236" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="25" y="282" font-size="17" text-anchor="start" font-weight="400" fill="#f5f5ff">Petro</text>
+<text x="737" y="282" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">33.3%</text>
+<text x="842" y="282" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">24.5%</text>
+<path d="M410.0 272L357.05882352941177 280" stroke="#9197a7" stroke-width="2"/>
+<rect x="405.0" y="267" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="357.05882352941177" cy="280" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="25" y="326" font-size="17" text-anchor="start" font-weight="400" fill="#f5f5ff">Young</text>
+<text x="737" y="326" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">32.9%</text>
+<text x="842" y="326" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">30.4%</text>
+<path d="M407.46835443037975 316L392.27848101265823 324" stroke="#9197a7" stroke-width="2"/>
+<rect x="402.46835443037975" y="311" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="392.27848101265823" cy="324" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="25" y="370" font-size="17" text-anchor="start" font-weight="400" fill="#f5f5ff">Viall</text>
+<text x="737" y="370" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">66.7%</text>
+<text x="842" y="370" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">50.0%</text>
+<path d="M610.0 360L510.0 368" stroke="#9197a7" stroke-width="2"/>
+<rect x="605.0" y="355" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="510.0" cy="368" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<path d="M25 387L851 387" stroke="#343944" stroke-width="1"/>
+<text x="25" y="427" font-size="17" text-anchor="start" font-weight="700" fill="#f5f5ff">All six</text>
+<text x="737" y="427" font-size="17" text-anchor="end" font-weight="400" fill="#c2a8ff">36.5%</text>
+<text x="842" y="427" font-size="17" text-anchor="end" font-weight="400" fill="#85eed3">30.7%</text>
+<path d="M428.99441340782124 417L394.35754189944134 425" stroke="#9197a7" stroke-width="2"/>
+<rect x="423.99441340782124" y="412" width="10" height="10" fill="#c2a8ff"/>
+<circle cx="394.35754189944134" cy="425" r="6" fill="#85eed3" stroke="#10141f" stroke-width="1.4"/>
+<text x="25" y="470" font-size="16" text-anchor="start" font-weight="400" fill="#f5f5ff">18 caption windows  ·  537 reference words  ·  silent video  ·  no language review</text>
+<text x="25" y="494" font-size="15" text-anchor="start" font-weight="400" fill="#adb3c5">NASA SVS 13950, 14151 and 14551. Missing transcripts count as deletions.</text>
+</g></svg>

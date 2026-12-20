@@ -13,6 +13,13 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
     Timer? expiry;
     int generation;
 
+    static readonly string[] VisibilityModels = ["head", "pose", "marks"];
+
+    public static bool AdaptiveAvailable(string root) =>
+        Environment.GetEnvironmentVariable("RML_ADAPTIVE") != "0" &&
+        VisibilityModels.All(name =>
+            File.Exists(Path.Combine(root, "models", "profile", name + ".onnx")));
+
     Process Start()
     {
         var info = new ProcessStartInfo(python)
@@ -44,7 +51,7 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
     public async Task<LipWord[]> ReadAsync(string video, (double X, double Y)? area = null, CancellationToken cancel = default)
         => (await InspectAsync(video, area, false, cancel, context: false).ConfigureAwait(false)).Words;
 
-    public async Task<PlayerReading> InspectAsync(string video, (double X, double Y)? area, bool adaptive, CancellationToken cancel = default, bool context = true, bool continuation = false)
+    public async Task<PlayerReading> InspectAsync(string video, (double X, double Y)? area, bool adaptive, CancellationToken cancel = default, bool context = false, bool continuation = false)
     {
         using var request = CancellationTokenSource.CreateLinkedTokenSource(cancel, lifetime.Token);
         await gate.WaitAsync(request.Token).ConfigureAwait(false);
@@ -74,8 +81,8 @@ public sealed class PlayerWorker(string python, string script, TimeSpan? idle = 
                 else
                 {
                     result = response.RootElement.Deserialize<PlayerReading>() ?? throw new InvalidDataException();
-                    if (result.Samples is not { Length: >= 1 and <= 60 } ||
-                        result.Samples.Any(s => s.Images is not { Length: <= 5 }))
+                    if (result.Samples is not { Length: >= 1 and <= PlaybackClock.WindowFrames / PlaybackClock.SampleFrames } ||
+                        result.Samples.Any(s => s.Images is not { Length: <= PlaybackClock.SampleFrames }))
                         throw new InvalidDataException("Invalid mouth samples.");
                     VisualReview.Validate(result.Words);
                 }

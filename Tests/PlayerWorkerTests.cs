@@ -11,17 +11,30 @@ public class PlayerWorkerTests : IDisposable
             for i,line in enumerate(sys.stdin):
                 data = json.loads(line)
                 word = data["video"]
+                if word == "context-check": word = "review" if data["context"] else "visual"
                 if word == "hang": time.sleep(30)
                 if word == "crash": sys.exit(2)
                 if word == "ambiguous":
                     print('{"error":"Multiple prominent faces."}',flush=True)
                     continue
-                print(json.dumps([dict(Word=word,Frame=i,Options=[word],Votes=1)]), flush=True)
+                words = [dict(Word=word,Frame=i,Options=[word],Votes=1)]
+                result = dict(Words=words, Samples=[dict(State="front",Images=[])]) if data["adaptive"] else words
+                print(json.dumps(result), flush=True)
             """);
         return new("python3", script, TimeSpan.FromMilliseconds(idleMs));
     }
 
     public void Dispose() => dir.Delete(true);
+
+    [Fact]
+    public async Task PlayerOnlyRequestsContextForExplicitReview()
+    {
+        using var worker = Worker();
+        var normal = await worker.InspectAsync("context-check", null, true);
+        var lab = await worker.InspectAsync("context-check", null, true, context: true);
+        Assert.Equal("visual", Assert.Single(normal.Words).Word);
+        Assert.Equal("review", Assert.Single(lab.Words).Word);
+    }
 
     [Fact]
     public async Task SerializesRequestsAndRecoversAfterExit()

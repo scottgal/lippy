@@ -8,6 +8,7 @@ namespace ReadMyLips;
 public partial class Studio
 {
     readonly bool voiceAvailable = File.Exists(Path.Combine(Root, "models", "voice", "model.onnx"));
+    readonly List<VoiceSpan> voiceSpans = [];
     MediaPlayer? narrator;
     CancellationTokenSource? rendering;
     string? voiceFile;
@@ -109,15 +110,8 @@ public partial class Studio
         var path = Path.Combine(temp, Guid.NewGuid().ToString("N") + ".wav");
         try
         {
-            var count = (int)Math.Ceiling(clip.Duration * 25);
-            var sections = windows.OrderBy(p => p.Key).Select(p => (p.Key, p.Value.Result)).ToArray();
-
-            var spans = await Task.Run(() => sections.SelectMany(section =>
-            {
-                int offset = section.Key * Chunk * 25;
-                return VoiceSpan.Plan(section.Result, offset, Math.Min(Chunk * 25, count-offset));
-            }).ToArray(), source.Token);
-            source.Token.ThrowIfCancellationRequested();
+            // Snapshot the exact plan that enabled Revoice before any await.
+            var spans = voiceSpans.ToArray();
             var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("RML_PYTHON") ??
                 Path.Combine(Root, ".venv", "bin", "python"))
             {

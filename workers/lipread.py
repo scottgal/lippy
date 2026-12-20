@@ -8,6 +8,7 @@ import tempfile
 import cv2
 import mediapipe as mp
 import numpy as np
+from video_clock import FPS, FRAME_MS
 import onnxruntime as ort
 
 models = Path(__file__).resolve().parents[1]/"models"/"visual"
@@ -52,7 +53,106 @@ def centred_face(frame, detector):
     return [[middle+int(p.x*h),int(p.y*h)] for p in face.keypoints[:4]]
 
 
-def crop(path,detector,reference,interpolation=cv2.INTER_LINEAR, retry=False):
+def face_bounds(anchors, width, height):
+    """A fixed window avoids injecting the coarse detector's jitter into tracking."""
+    known = np.asarray([p for p in anchors if p is not None])
+    eyes = np.linalg.norm(known[:, 0] - known[:, 1], axis=1)
+    radius = max(1, int(np.ceil(2.1 * np.percentile(eyes, 90))))
+    noses = known[:, 2]
+    left, top = np.maximum(0, noses.min(0).astype(int) - radius)
+    right, bottom = np.minimum([width, height], noses.max(0).astype(int) + radius)
+    return left, top, right, bottom
+
+
+def consistent(points, anchors):
+    if len(points) != len(anchors):
+        return False
+    for i, (point, anchor) in enumerate(zip(points, anchors)):
+        scale = np.linalg.norm(point[0] - point[1])
+        if scale < 1:
+            return False
+        if anchor is not None and np.linalg.norm(point[2] - anchor[2]) > .7 * scale:
+            return False
+        if i and np.linalg.norm(point[2] - points[i-1][2]) > .7 * scale:
+            return False
+    return True
+
+
+def bridge_mesh(points, anchors):
+    """Repair at most 80 ms of missing landmarks, never missing video pixels."""
+    if not points or len(points) != len(anchors) or points[0] is None or points[-1] is None:
+        return None
+    result = list(points)
+    left = 0
+    for right, end in enumerate(points):
+        if end is None:
+            continue
+        gap = right - left
+        if gap > 3:
+            return None
+        if gap > 1:
+            begin = points[left]
+            scale = np.linalg.norm(begin[0] - begin[1])
+            if any(a is None for a in anchors[left:right+1]) or scale < 1:
+                return None
+            if np.max(np.linalg.norm(end - begin, axis=1)) > .35 * scale:
+                return None
+            for j in range(left+1, right):
+                interpolated = begin + (end - begin) * ((j-left)/gap)
+                if np.linalg.norm(interpolated[2] - anchors[j][2]) > .35 * scale:
+                    return None
+                result[j] = interpolated
+        left = right
+    return result
+
+
+def mesh_points(path, anchors=None, *, face_first=False, half_rate=False, midpoint=None):
+    """Map mesh anchors to source pixels. Never interpolate speech images."""
+    from face_mesh import alignment_points, locate, model, tracker
+    if not model.is_file():
+        return None
+    points = []
+    previous = None
+    try:
+        with tracker() as detector:
+            for i, frame in enumerate(frames(path)):
+                if i == 0:
+                    h, w = frame.shape[:2]
+                    bounds = face_bounds(anchors, w, h) if face_first else (0, 0, w, h)
+                    left, top, right, bottom = bounds
+                if half_rate and i % 2 and i < len(anchors)-1:
+                    points.append(None)
+                    middle = frame
+                    continue
+                faces = locate(detector, frame[top:bottom, left:right], FRAME_MS*i)
+                if not faces and anchors is not None and not half_rate and points:
+                    if len(points) >= 2 and points[-1] is None and points[-2] is None:
+                        return None
+                    points.append(None)
+                    continue
+                if len(faces) != 1:
+                    return None
+                current = alignment_points(faces[0]) + [left, top]
+                if not np.isfinite(current).all():
+                    return None
+                if half_rate and points and points[-1] is None:
+                    points[-1] = ((points[-2] + current) / 2 if midpoint is None else
+                                  midpoint(previous, middle, frame, points[-2], current))
+                if midpoint is not None:
+                    previous = frame
+                points.append(current)
+    except (RuntimeError, ValueError, OSError) as error:
+        print(f"Mesh unavailable, using detector alignment: {error}", file=sys.stderr)
+        return None
+    if anchors is not None and not half_rate and any(p is None for p in points):
+        points = bridge_mesh(points, anchors)
+    if not points or (anchors is not None and not consistent(points, anchors)):
+        return None
+    return points
+
+
+def crop(path, detector, reference, interpolation=cv2.INTER_LINEAR, retry=False, *,
+         use_mesh=True, face_first=False, half_rate=False, midpoint=None):
     points=[]
     ambiguous=0
     for frame in frames(path):
@@ -85,10 +185,16 @@ def crop(path,detector,reference,interpolation=cv2.INTER_LINEAR, retry=False):
         valid = [i for i,p in enumerate(points) if p is not None]
         if not sufficient(valid):
             return None
+    if use_mesh and not ambiguous:
+        dense = mesh_points(path, points, face_first=face_first, half_rate=half_rate, midpoint=midpoint)
+        if dense is not None:
+            patches = aligned(path, dense, reference, interpolation)
+            if patches is not None and len(patches) == len(points):
+                return patches
     return aligned(path,points,reference,interpolation)
 
 
-def aligned(path,points,reference,interpolation=cv2.INTER_LINEAR,start=0):
+def aligned(path,points,reference,interpolation=cv2.INTER_LINEAR,start=0, *, transforms=None):
     valid=[i for i,p in enumerate(points) if p is not None]
     known=np.array([points[i] for i in valid]).reshape(-1,8)
     xy=np.stack([np.interp(np.arange(len(points)),valid,col) for col in known.T],axis=1).reshape(-1,4,2)
@@ -103,6 +209,8 @@ def aligned(path,points,reference,interpolation=cv2.INTER_LINEAR,start=0):
             return None
         centre=transform[:,:2]@stable[3]+transform[:,2]
         transform[:,2]-=np.rint(centre)-48
+        if transforms is not None:
+            transforms.append(transform.copy())
         patches.append(cv2.warpAffine(cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY),transform,(96,96),flags=interpolation))
     return np.stack(patches)
 
@@ -132,7 +240,7 @@ class Reader:
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/"silent.mp4"
             subprocess.run(["ffmpeg","-v","error","-i",str(video),"-map","0:v:0","-an","-map_metadata","-1",
-                            "-vf","fps=25,scale='min(1280,iw)':-2","-crf","12",path],check=True)
+                            "-vf",f"fps={FPS},scale='min(1280,iw)':-2","-crf","12",path],check=True)
             crops=crop(path,self.detector,self.reference,interpolation,retry)
         return crops
 

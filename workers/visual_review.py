@@ -8,6 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from lipread import Reader
+from video_clock import STRIDE, playback_video
 
 
 def align(words,other):
@@ -43,15 +44,9 @@ def evidence(reader,video,interpolation=cv2.INTER_LINEAR,retry=False,focus=None)
     stream = video_stream(video)
     if focus is not None:
         from focus import read_focus
-        import tempfile
         if len(focus)!=2 or not all(0<=v<=1 for v in focus):
             raise ValueError("Expected normalized video coordinates")
-        if stream["r_frame_rate"]==stream["avg_frame_rate"]=="25/1":
-            return read_focus(reader,video,*focus,read_patches),None
-        with tempfile.TemporaryDirectory() as folder:
-            path=Path(folder)/"focus.mp4"
-            subprocess.run(["ffmpeg","-v","error","-i",video,"-map","0:v:0","-an","-map_metadata","-1",
-                            "-vf","fps=25","-crf","12",path],check=True)
+        with playback_video(video, stream) as path:
             return read_focus(reader,path,*focus,read_patches),None
     patches=reader.patches(video,interpolation,retry)
     if patches is None:return [],None
@@ -117,10 +112,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def adaptive(reader, video, focus):
-    import tempfile
-    from visibility import Visibility, readable_spans, STRIDE
+    with playback_video(video, video_stream(video)) as timed:
+        return _adaptive(reader, timed, focus)
 
-    video_stream(video)
+
+def _adaptive(reader, video, focus):
+    import tempfile
+    from visibility import Visibility, readable_spans
+
     if focus is not None and (len(focus) != 2 or not all(0 <= v <= 1 for v in focus)):
         raise ValueError("Expected normalized video coordinates")
     if not hasattr(reader, "visibility"):
@@ -134,9 +133,10 @@ def adaptive(reader, video, focus):
             path = video
             if start or end < len(samples)*STRIDE:
                 path = Path(folder)/"visible.mp4"
-                subprocess.run(["ffmpeg","-v","error","-ss",str(start/25),"-i",video,
-                                "-t",str((end-start)/25),"-map","0:v:0","-an","-map_metadata","-1",
-                                "-vf","fps=25","-crf","12",path],check=True)
+                subprocess.run(["ffmpeg","-v","error","-i",video,
+                                "-map","0:v:0","-an","-map_metadata","-1",
+                                "-vf",f"trim=start_frame={start}:end_frame={end},setpts=PTS-STARTPTS",
+                                "-crf","12",path],check=True)
             region = samples[start//STRIDE:end//STRIDE]
             target = region[len(region)//2].get("focus", focus)
             try:
@@ -161,8 +161,7 @@ def adaptive(reader, video, focus):
 
 def serve(reader):
     import os
-    from context_review import rerank
-    client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    client = None
     for line in sys.stdin:
         try:
             request = json.loads(line)
@@ -175,6 +174,9 @@ def serve(reader):
             else:
                 result, _ = evidence(reader, path, retry=True, focus=focus)
             if reader.contextual:
+                from context_review import rerank
+                if client is None:
+                    client = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
                 rerank(result["Words"] if isinstance(result, dict) else result, client)
             response = json.dumps(result, allow_nan=False)
         except Exception as error:

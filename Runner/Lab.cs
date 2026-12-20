@@ -14,11 +14,19 @@ public record Reading(string Source, string Text, long Milliseconds, string? Dec
 public record ErrorRates(double? Wer, double? Cer, bool FalseSpeech);
 public static class Lab
 {
-    public static string Run(string tool, params string[] args)
+    public static string Run(string tool, params string[] args) => Run(CancellationToken.None, tool, args);
+
+    public static string Run(CancellationToken cancel, string tool, params string[] args)
     {
+        cancel.ThrowIfCancellationRequested();
         var info = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var arg in args) info.ArgumentList.Add(arg);
         using var p = Process.Start(info)!;
+        using var registration = cancel.Register(() =>
+        {
+            try { if (!p.HasExited) p.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+        });
         var output = p.StandardOutput.ReadToEndAsync();
         var error = p.StandardError.ReadToEndAsync();
         if (!p.WaitForExit(300000))
@@ -26,6 +34,8 @@ public static class Lab
             p.Kill(true);
             throw new TimeoutException(tool);
         }
+        Task.WaitAll(output, error);
+        cancel.ThrowIfCancellationRequested();
         if (p.ExitCode != 0) throw new Exception($"{tool} failed. {error.Result.Trim()}");
         return output.Result;
     }
@@ -44,7 +54,7 @@ public static class Lab
     public static void Frame(string file, double at, string target) =>
         Run("ffmpeg", "-v", "error", "-y", "-ss", N(at), "-i", file, "-frames:v", "1", "-vf", "scale=960:640:force_original_aspect_ratio=decrease,setsar=1", target);
 
-    public static void Prepare(Clip clip, Trial t, string dir, bool inputOnly = false)
+    public static void Prepare(Clip clip, Trial t, string dir, bool inputOnly = false, CancellationToken cancel = default)
     {
         if (t.Start < 0 || t.End > clip.Duration + .001 || t.End - t.Start is < .1 or > 30.001 || t.Zoom < 1)
             throw new ArgumentException("Select between 0.1 and 30 seconds.");
@@ -59,7 +69,7 @@ public static class Lab
         if (t.Control == "Freeze video") filters.Add("loop=loop=-1:size=1:start=0");
         bool audio = t.CompareAudio && clip.Audio && t.Control != "Silent" && t.Control != "No evidence";
         if (t.Control == "No evidence") return;
-        Run("ffmpeg", [..input,"-map","0:v:0","-an","-map_metadata","-1","-vf",string.Join(',',filters),
+        Run(cancel, "ffmpeg", [..input,"-map","0:v:0","-an","-map_metadata","-1","-vf",string.Join(',',filters),
             "-t",N(t.End-t.Start),"-pix_fmt","yuv420p","-c:v","libx264","-crf","14",PathFor("input.mp4")]);
         if (inputOnly) return;
         if (audio)

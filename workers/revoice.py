@@ -8,6 +8,7 @@ import wave
 
 import espeakng_loader
 import numpy as np
+from video_clock import FPS
 import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,8 +70,8 @@ def render(engine, spans, path):
     with wave.open(str(path), "wb") as out:
         out.setparams((1, 2, RATE, 0, "NONE", ""))
         for item in spans:
-            start = item["Start"] * (RATE // 25)
-            end = item["End"] * (RATE // 25)
+            start = item["Start"] * (RATE // FPS)
+            end = item["End"] * (RATE // FPS)
             if not out.tell() <= start < end or end-start > 12*RATE:
                 raise ValueError("Invalid voice timing")
             audio = fit(engine, item["Text"], item["Voice"], end-start)

@@ -45,3 +45,33 @@ class ContextTests(unittest.TestCase):
         add_alternatives(self.words, {2:("THE", ["A"])})
         rerank(self.words, self.client)
         self.client.open.assert_not_called()
+
+    def test_gap_requires_anchors_same_speaker_and_rotated_agreement(self):
+        words = [dict(Word=w, Options=[w], Votes=3) for w in "WE ARRIVED IN THE MORNING".split()]
+        gap = words[2]
+        gap.update(Options=["IN", "TO", "ON"], Votes=1)
+        words[0]["Speaker"] = 1
+        rerank(words, self.client)
+        self.client.open.assert_not_called()
+        words[0]["Speaker"] = 0
+        self.client.open.side_effect = [answer("on"), answer("on"), answer("in")]
+        rerank(words, self.client)
+        self.assertNotIn("Choice", gap)
+        self.client.open.side_effect = [answer("on") for _ in range(3)]
+        rerank(words, self.client)
+        self.assertEqual((gap["Word"], gap["Choice"], gap["Votes"]), ("IN", 2, 1))
+
+    def test_no_context_filling_content_word_or_adjacent_gaps(self):
+        words = [dict(Word=w, Options=[w], Votes=3) for w in "WE SAW TWO OF THEM".split()]
+        words[2].update(Votes=1, Options=["TWO", "TEN"])
+        rerank(words, self.client)
+        words[2].update(Word="IN", Options=["IN", "ON"])
+        words[1]["Votes"] = 1
+        rerank(words, self.client)
+        self.client.open.assert_not_called()
+
+    def test_scoring_separates_harm_and_correction_even_when_wer_is_flat(self):
+        from context_trial import trial_score
+        entries = [dict(Word=w, Options=["IN","ON"], Votes=2, Choice=1) for w in ["IN","IN"]]
+        result = trial_score(entries, ["on","in"])
+        self.assertEqual((1,1,1,1), tuple(result[k] for k in ("visual","reviewed","fixed","harmed")))

@@ -8,13 +8,13 @@ For a wide shot, choose **•••**, pause and click a face to restrict readin
 
 ## Download for Mac · Apple Silicon
 
-[Download lippy 0.1.1 for Apple Silicon](https://github.com/scottgal/lippy/releases/download/v0.1.1/lippy-0.1.1-macos-arm64.dmg) · [Release notes](https://github.com/scottgal/lippy/releases/tag/v0.1.1)
+[Download lippy 0.2.1 for Apple Silicon](https://github.com/scottgal/lippy/releases/download/v0.2.1/lippy-0.2.1-macos-arm64.dmg) · [Release notes](https://github.com/scottgal/lippy/releases/tag/v0.2.1)
 
 Open the disk image and drag **lippy** into **Applications**. This build is ad hoc signed and unnotarized. macOS may block it. Check the SHA-256 against the release notes before opening it.
 
-Upgrading from 0.1.0 runs setup again in a separate version folder. On first launch, review the [model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) and choose **Install tools** for non-commercial research. Allow 2 GB of free space. Setup downloads Python via uv, pinned Python packages, FFmpeg and FFprobe, VLC, MediaPipe models and Auto-AVSR weights. It checks downloads and sets up a private environment under `~/Library/Application Support/lippy/0.1.1`. Your recordings stay local. You can work offline after setup.
+Upgrading from an earlier release runs setup again in a separate version folder. On first launch, review the [model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) and choose **Install tools** for non-commercial research. Allow 2 GB of free space. Setup downloads Python via uv, pinned Python packages, FFmpeg and FFprobe, VLC, MediaPipe models, visibility and tracking models, Auto-AVSR weights and KittenTTS Micro voices. It checks downloads and sets up a private environment under `~/Library/Application Support/lippy/0.2.1`. Your recordings stay local. You can work offline after setup.
 
-Choose **Open video → Play**. Bring a local clip with one well-lit face. The release includes silent playback, visual trials, face mesh and the offline guide. Sample collections, separate audio experiments and Gemma review are available in the source checkout. If setup fails, use **Retry**. The setup log is in the version folder above.
+Open a video or animated GIF. Lippy reads it automatically. Choose **Play** for silent captions or **Revoice** to hear supported words in synthetic voices. Start with a well-lit face. You can also export a face mesh as a GIF or MP4. Captions and speaker assignments are experimental and may be wrong. Sample collections, separate audio experiments and Gemma review are available in the source checkout. If setup fails, use **Retry**. The setup log is in the version folder above.
 
 ## Build from source on macOS
 
@@ -43,7 +43,7 @@ Copyright © 2026 lippy contributors. Project code is licensed under the [GNU Af
 
 ### Create the standalone Mac release
 
-On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.2.0-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
+On an Apple Silicon Mac with .NET 10, Xcode command line tools and `rsvg-convert` (librsvg), run `scripts/release-mac.sh`. The disk image in `data/releases/` contains the single-file .NET player, embedded worker sources and installer, icon and licence. Release builds use the versioned support folder, independent of the checkout. After reviewing the research model terms, run `scripts/test-release-mac.sh data/releases/lippy-0.2.1-macos-arm64.dmg data/samples/video/roman-000.mp4` for a fresh installation and repeat playback test. This downloads the dependencies again in a temporary home.
 
 ## Play a video
 
@@ -51,7 +51,7 @@ For local development on macOS, run `scripts/mac-app.sh` after setup to build **
 
 Install the visual model below, then choose **Samples → Open sample → Play** or **Open video → Play**. The player reads the whole clip automatically before enabling Play. **•••** opens optional overlays and word alternatives. Seeking reuses completed sections until another file opens. Timings are approximate and words can be lost at section boundaries. Use a clear view of one speaker.
 
-Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation. Local Gemma is optional. Brackets indicate context guesses.
+Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation.
 
 ## Local re-voicing
 
@@ -67,19 +67,23 @@ The text-only worker runs [KittenTTS Micro 0.8](https://huggingface.co/KittenML/
 
 Drop one video or animated GIF onto the player, or choose **Open video**. A GIF becomes a temporary silent, seekable H.264 clip for one cycle at 25 fps. Import accepts animations from 0.1 to 120 seconds, up to 128 MiB, with sides from 2 to 4096 pixels. To limit decoding work, canvas pixels times the larger of input and output frame counts must stay within 1.5 billion. The trial journal keeps the source GIF path.
 
-The player shares one visual worker between sections and releases it after 60 seconds idle. Changing a file or focus cancels pending reads. Run `dotnet run -c Release --project Benchmark -- --player-perf clip.mp4 animation.gif` to compare the first 12 seconds of each input three times. It checks the full word output against separate worker launches and reports elapsed time including silent preparation. GIF import is outside the timed section.
+The player shares one visual worker between sections and releases it after 60 seconds idle. Changing a file or focus cancels pending reads. Run `dotnet run -c Release --project Benchmark -- --player-perf clip.mp4 animation.gif` to compare the first 12 seconds of each input three times. It compares a warmed worker with a fresh worker using the player's visibility settings. Both times include silent preparation. It checks every word, timing, speaker, visibility sample and preview for equality. GIF import, warm-up and result comparison are outside the timed section.
 
-## Adaptive playback (0.2.0 development build)
+## Adaptive playback (0.2.1)
 
 Review the [model sources and pilot](docs/profile-trial.md) before installing. The Mac installer fetches the three visibility models separately. Source builds without them use the original reader. Set `RML_ADAPTIVE=0` to compare the original behaviour.
 
-The player checks head pose and lip visibility five times a second. It sends stretches of at least six consecutive acceptable observations to the visual decoder. A side view can still show a magnified crop. The **Lip detail** switch only controls display. The crop shows the source pixels enlarged, without generative enhancement. These checks can miss brief obstructions and reject usable speech. They added about three seconds per ten seconds of clear video on our development Mac.
+The player checks head pose and lip visibility five times a second. It sends stretches of at least six consecutive acceptable observations to the visual decoder. When a single frontal face has a detected mouth but too few visible lip landmarks, Lippy checks a fresh mesh on the head crop. The lips must match the detected position and width, with contrast inside the mouth area. A textured obstruction can still fool this check. An isolated weak landmark score can also pass when the mouth is still detected, its position agrees with the surrounding frontal views and all three face embeddings match. Detected cuts, missing mouth boxes and ambiguous pairs still interrupt the reading. A side view can still show a magnified crop. The **Lip detail** switch only controls display. The crop shows the source pixels enlarged, without generative enhancement. These checks can miss brief obstructions and reject usable speech. They added about three seconds per ten seconds of clear video on our development Mac.
 
-### Context guesses
+### Core playback and lab review
 
-Playback automatically tries an existing local Ollama service with `gemma4:e2b` at 127.0.0.1:11434. It sends only nearby visual words and alternatives within the same visible region. No audio, frames, filenames, reference subtitles or downloads are involved in this step. Set `RML_CONTEXT=0` to disable it. For the original baseline also set `RML_ADAPTIVE=0`.
+[Testing the original attention decoder](docs/attention.md) cut errors on the interview set but produced words on frozen mouths. Attention decoding remains a separate experiment. The player checks for frozen mouths before decoding. It compares the same rectangle in consecutive frames on the 25 Hz timeline, even when the background moves. Twelve frames with mean absolute changes of at most 0.15 per 8-bit colour channel between neighbours interrupt both subtitles and revoicing. The gap rounds out to the 200 ms visibility samples. Very low frame rates can look frozen and heavy compression can disguise a freeze.
 
-In addition to crop disagreements, the reader keeps close single-token alternatives for common English function words (within two natural log units at the same peak, primary strength below 0.85). Playback checks up to four disputed words per section with at least two crop votes for the original and three surrounding supported words. The model must return the same listed word in both option orders. On a missing model, timeout, disagreement or invalid choice the visual word stands. Substitutions are amber and bracketed. **Show guesses** displays the original first. The original visual scores never increase. These heuristics have no measured accuracy benefit yet.
+Run `.venv/bin/python research/freeze_trial.py --freeze data/holdout/*-1.mp4` to check compressed stills using the local interview clips. Omit `--freeze` and use `data/holdout/*-?.mp4` to check for false positives on the originals.
+
+Normal playback uses the local visual reader and never requests a language model. **Show guesses** reveals the original low-support readings. Revoicing uses the supported visual words. No Ollama installation is required.
+
+In the existing `RML_LAB=1` mode, the player can ask local Ollama at 127.0.0.1:11434 for text-only suggestions from `gemma4:e2b`. Set `RML_CONTEXT=0` to skip this lab comparison. The [sentence scores](docs/sentence-scores.md), [image-strip trials](docs/multimodal-review.md) [native video test](docs/native-video.md) and [phoneme trial](docs/phoneme-trial.md) are separate experiments. None of those model weights is bundled with Lippy.
 
 ## Face mesh
 
@@ -119,6 +123,14 @@ Run `.venv/bin/python scripts/visual_cache.py` after the visual pilot and `.venv
 On the additional windows, 331/380 crop-consistent words matched the aligned caption slot, rising to 288/314 among those also passing the token cutoff. This is an exploratory threshold chosen using these results. The measurements count exact matches after normalisation and attach insertions to adjacent slots. These windows share speakers with the pilot.
 
 ## Experiments
+
+[Alignment check on six more interviews](docs/transfer.md) includes the fixed selection rule, scores per recording and a paired uncertainty calculation. In this caption comparison, full-rate mesh alignment reduced errors on five of six speakers. We kept the full-rate mesh with detector fallback.
+
+Single-face reading automatically uses the eye, nose and mouth centres from the MediaPipe mesh when the track is continuous and agrees with the detector. If the mesh tracker drops one or two frames at 25 fps, it can interpolate the alignment anchors between stable neighbours, provided detector observations support the estimate. It falls back to detector alignment for the whole span if that fails. It never fabricates missing video frames. The wireframe can stay off. The recogniser still receives greyscale pixels.
+
+Run `.venv/bin/python research/alignment_trial.py data/visual-pilot/{dart,nisar,roman,webb}-*.mp4` in Bash after preparing the silent pilot clips. The script compares seven alignments using the same centre-crop decoder, before context review. It times tracking and crop preparation separately from encoding and recognition. A null transcript means no crops were available and scores as all reference words deleted.
+
+On 20 development clips (493 caption words), detector alignment made 257 edits, mesh alone 260, and automatic alignment 243. Both automatic and detector alignment produced crops for 14 clips, versus 12 for mesh alone. Median crop preparation on the M5 rose from 0.26 to 0.89 seconds. Earlier pilot figures used detector alignment. These results are from reused recordings.
 
 Launch with `RML_LAB=1 dotnet run --project Viewer` to access **Experiments** for manual trials, speaker tools and benchmarks. **Read bicubic mouth crops** repeats visual decoding with cubic interpolation during face alignment. This changes how the 96×96 mouth region is sampled before extracting the 88×88 inputs. It is separate from whole-frame restoration.
 
@@ -185,10 +197,12 @@ WER and CER are unit-cost edit distances divided by reference length. Scoring lo
 
 ## Verification
 
+See [offline experiments and cache migration](research/README.md) for reproducibility checks.
+
 Debug `--ux-test` sessions use Avalonia.Headless with Skia and VLC dummy output so they never activate a desktop window. Run `RML_FIXTURE=roman-000 dotnet run --project Viewer -- --ux-test --script Tests/automatic.yaml --output data/automatic` to verify automatic reading, Play availability and paused captions. For workbench tests also set `RML_LAB=1`. Native video surfaces require a separate desktop test.
 
 ```sh
-dotnet test
+scripts/test.sh
 RML_FIXTURE=atom-13 RML_LAB=1 dotnet run --project Viewer -- --ux-test --script Tests/studio.yaml --output data/landmark-ui
 RML_PLAYBACK_TEST=data/samples/video/atom-13.mp4 dotnet run --project Viewer
 ```

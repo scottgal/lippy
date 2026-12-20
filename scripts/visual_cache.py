@@ -7,6 +7,8 @@ import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'workers'))
+sys.path.insert(0, str(root/'research'))
+from artifacts import pilot_inputs, save_arrays, verify
 from lipread import Reader
 
 data = root / 'data'
@@ -16,9 +18,14 @@ reader = Reader()
 
 
 def cache(video):
-    dest = folder / (video.stem + '.npz')
+    dest = folder / 'v2' / (video.stem + '.npz')
+    inputs = pilot_inputs(video)
     if dest.exists():
-        return
+        try:
+            verify(dest, inputs)
+            return
+        except ValueError:
+            print(f'Rebuilding {dest}', file=sys.stderr)
     try:
         crops = reader.patches(video)
     except ValueError as error:
@@ -26,7 +33,7 @@ def cache(video):
             raise
         crops = None
     if crops is None:
-        np.savez(dest)
+        save_arrays(dest, inputs)
         return
     centre = crops[:,4:92,4:92]
     # Three-frame temporal denoising. Reject large changes to avoid blurring speech.
@@ -35,7 +42,7 @@ def cache(video):
     change = .25 * residual * np.exp(-(residual / 14)**2)
     values[:-1] += change
     values[1:] -= change
-    np.savez(dest, centre=reader.logits(centre), top=reader.logits(crops[:,1:89,4:92]),
+    save_arrays(dest, inputs, centre=reader.logits(centre), top=reader.logits(crops[:,1:89,4:92]),
              bottom=reader.logits(crops[:,7:95,4:92]), temporal=reader.logits(values.round().astype(np.uint8)))
     print(video.stem, flush=True)
 

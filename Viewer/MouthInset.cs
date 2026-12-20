@@ -30,7 +30,7 @@ public sealed class MouthInset : Border
 
     internal void Show(MouthSample? sample, int frame = 0)
     {
-        var data = sample?.Images.ElementAtOrDefault(frame % 5);
+        var data = sample?.Images.ElementAtOrDefault(frame % PlaybackClock.SampleFrames);
         IsVisible = sample != null;
         if (sample != null)
         {

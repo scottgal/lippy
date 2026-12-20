@@ -3,7 +3,8 @@ import json
 import sys
 from pathlib import Path
 import numpy as np
-from metrics_visual import words, edits
+from metrics_visual import words, edits, pilot_reference
+from research.artifacts import pilot_scores
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root/'workers'))
@@ -16,11 +17,11 @@ folder = data/'decoder'
 tokens = json.loads((root/'models/visual/tokens.json').read_text())
 variants = ['baseline','temporal','beam','average','combined','majority']
 rows = []
-for file in sorted(folder.glob('*.npz')):
+for file in sorted((folder/'v2').glob('*.npz')):
     row = dict.fromkeys(variants,'')
     row.update(id=file.stem, stable=[], strong=[])
     rows.append(row)
-    with np.load(file) as cache:
+    with pilot_scores(file) as cache:
         if not cache.files:
             continue
         centre,top,bottom,filtered = [np.exp(cache[k]) for k in ('centre','top','bottom','temporal')]
@@ -45,6 +46,8 @@ for file in sorted(folder.glob('*.npz')):
             row['strong'] = [ok and score>=.85 for ok,score in zip(row['stable'],strengths)]
         row['majority'] = ' '.join(b if b==c else a for a,b,c in triples)
 (folder/'decoded.json').write_text(json.dumps(rows,indent=2))
+if not rows:
+    raise ValueError('Run scripts/visual_cache.py first')
 for group in ('pilot','later'):
     errors = dict.fromkeys(variants,0)
     total = 0
@@ -53,8 +56,7 @@ for group in ('pilot','later'):
         name = row['id']
         if (group=='later') != (folder/(name+'.mp4')).exists():
             continue
-        label = data/('corpus' if group=='later' else 'samples')/'references'/(name+'.txt')
-        ref = words(label.read_text())
+        ref = pilot_reference(root, name)
         total += len(ref)
         for key in variants:
             errors[key] += edits(ref,words(row[key]))

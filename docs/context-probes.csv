@@ -1,0 +1,13 @@
+prompt,expected,consensus
+we arrived ___ the middle of the night,in,in
+we arrived ___ the first of may,on,on
+she waited ___ the pouring rain,in,in
+she waited ___ the top floor,on,on
+he lives ___ the united states,in,in
+he lives ___ the west coast,on,on
+please write ___ capital letters here,in,in
+please write ___ both sides of the paper,on,on
+she put it ___ the box yesterday,ambiguous,in
+they were ___ the train this morning,ambiguous,on
+we found it ___ the desk upstairs,ambiguous,on
+we left it ___ the car yesterday,ambiguous,abstain

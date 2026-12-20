@@ -17,14 +17,13 @@ public partial class Studio
         Experiment.IsVisible = lab;
         More.Content = optionsOpen ? "Done" : "•••";
     }
-    readonly bool adaptive = Environment.GetEnvironmentVariable("RML_ADAPTIVE") != "0" &&
-        new[] { "head", "pose", "marks" }.All(name => File.Exists(Path.Combine(Root, "models", "profile", name + ".onnx")));
+    readonly bool adaptive = PlayerWorker.AdaptiveAvailable(Root);
     bool ShowDetail => readerMode && adaptive && magnify;
 
     void ShowMouth(MouthInset inset, double seconds)
     {
         var index = (int)(seconds / Chunk);
-        var frame = (int)((seconds - index * Chunk) * 25);
+        var frame = PlaybackClock.Frame(seconds - index * Chunk);
         var task = windows.GetValueOrDefault(index);
         var sample = ShowDetail && task is { IsCompletedSuccessfully: true }
             ? task.Result.At(frame) : null;
@@ -41,7 +40,7 @@ public partial class Studio
                 }
                 catch (IOException) { inset.Show(null); return; }
             }
-            sample = sample with { Images = cachedCrops[frame / 5] };
+            sample = sample with { Images = cachedCrops[frame / PlaybackClock.SampleFrames] };
         }
         inset.Show(sample, frame);
     }
@@ -88,6 +87,7 @@ public partial class Studio
         pending.Dispose();
         pending = new();
         windows.Clear();
+        voiceSpans.Clear();
         foreach (var path in cropFiles.Values)
             try { File.Delete(path); } catch (IOException) { }
         cropFiles.Clear();
@@ -107,7 +107,7 @@ public partial class Studio
         BeginReading();
     }
 
-    const int Chunk = 12;
+    const int Chunk = PlaybackClock.WindowSeconds;
     readonly Dictionary<int, Task<PlayerReading>> windows = [];
     int WindowIndex => (int)(Seek.Value / Chunk);
     static readonly IBrush StableInk = Brush.Parse("#98F2C7"), ShakyInk = Brush.Parse("#FFCD77");
@@ -216,12 +216,12 @@ public partial class Studio
             try
             {
                 // The worker independently rejects anything except a single video stream.
-                if (useSample) return await reader.InspectAsync(video.File, area, adaptive, token, continuation: index > 0);
+                if (useSample) return await reader.InspectAsync(video.File, area, adaptive, token, context: lab, continuation: index > 0);
                 var folder = Directory.CreateTempSubdirectory("rml-silent-");
                 try
                 {
-                    Lab.Prepare(video, new Trial(start, end), folder.FullName, inputOnly: true);
-                    return await reader.InspectAsync(Path.Combine(folder.FullName, "input.mp4"), area, adaptive, token, continuation: index > 0);
+                    Lab.Prepare(video, new Trial(start, end), folder.FullName, inputOnly: true, cancel: token);
+                    return await reader.InspectAsync(Path.Combine(folder.FullName, "input.mp4"), area, adaptive, token, context: lab, continuation: index > 0);
                 }
                 finally { folder.Delete(true); }
             }
@@ -231,6 +231,7 @@ public partial class Studio
 
     void BeginReading()
     {
+        voiceSpans.Clear();
         Voice.IsEnabled = voiceAvailable;
         VoiceState();
         Experiment.IsEnabled = false;
@@ -254,13 +255,19 @@ public partial class Studio
             {
                 var reading = await ReadWindow(index);
                 if (token.IsCancellationRequested) return;
+                if (voiceAvailable)
+                {
+                    int offset = index * PlaybackClock.WindowFrames;
+                    int remaining = PlaybackClock.Count(clip!.Duration) - offset;
+                    voiceSpans.AddRange(VoiceSpan.Plan(reading, offset, Math.Min(PlaybackClock.WindowFrames, remaining)));
+                }
                 if (count > 3) StoreCrops(index, reading);
                 Processing.IsIndeterminate = false;
                 Processing.Value = 100d * (index + 1) / count;
             }
             DrawWords();
             Play.IsEnabled = true;
-            Voice.IsEnabled = voiceAvailable && windows.Values.Any(t => t.Result.Words.Any(w => w.Votes >= 2));
+            Voice.IsEnabled = voiceAvailable && voiceSpans.Count > 0;
             if (voiceAvailable && !Voice.IsEnabled)
             {
                 PlayerError.Text = "No clear speech to revoice.";
@@ -313,7 +320,7 @@ public partial class Studio
         var reading = ready ? task!.Result : PlayerReading.Empty;
         var words = reading.Words;
         var seconds = time - index * Chunk;
-        var sample = reading.At((int)(seconds * 25));
+        var sample = reading.At(PlaybackClock.Frame(seconds));
         if (!timer.IsEnabled) ShowMouth(StillMouth, Seek.Value);
         EvidenceKey.IsVisible = words.Length > 0;
         Details.IsVisible = words.Any(w => w.Votes == 1 || w.Choice > 0);
@@ -337,8 +344,9 @@ public partial class Studio
                 gap = hide;
                 var text = hide ? "…" : word.Word.ToLowerInvariant();
                 if (text == "i" || text.StartsWith("i'") || word == words[0]) text = char.ToUpperInvariant(text[0]) + text[1..];
-                if (word.Choice > 0)
-                    text = showGuesses ? $"[{text} / {word.Selected.ToLowerInvariant()}]" : $"[{word.Selected.ToLowerInvariant()}]";
+                // A context suggestion cannot turn a single-crop guess into evidence.
+                if (showGuesses && word.Choice > 0)
+                    text = $"[{text} / {word.Selected.ToLowerInvariant()}]";
                 label.Inlines.Add(new Run((word == cue[0] ? "" : " ") + text)
                 {
                     Foreground = word.Strong && word.Choice is not > 0 ? StableInk : ShakyInk

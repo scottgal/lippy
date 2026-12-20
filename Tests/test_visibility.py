@@ -31,7 +31,7 @@ class VisibilityTests(unittest.TestCase):
             adaptive(reader, "unsafe", None)
         reader.visibility.scan.assert_not_called()
 
-    @patch("visual_review.video_stream")
+    @patch("visual_review.video_stream",return_value=dict(r_frame_rate="25/1",avg_frame_rate="25/1"))
     @patch("visual_review.subprocess.run")
     @patch("visual_review.evidence")
     def test_partial_reading_is_shifted_and_clipped(self, decode, ffmpeg, probe):
@@ -43,7 +43,7 @@ class VisibilityTests(unittest.TestCase):
         ffmpeg.assert_called_once()
         decode.assert_called_once()
 
-    @patch("visual_review.video_stream")
+    @patch("visual_review.video_stream",return_value=dict(r_frame_rate="25/1",avg_frame_rate="25/1"))
     @patch("visual_review.evidence")
     def test_profile_never_reaches_decoder(self, decode, probe):
         reader = Mock()
@@ -75,3 +75,97 @@ class SpeakerTests(unittest.TestCase):
             for row in pair:
                 row["gap"] = .1*(i%2)
         self.assertIsNone(active_pair(rows,4))
+
+
+class InterpolationTests(unittest.TestCase):
+    def rows(self):
+        import numpy as np
+        rows = [dict(State="front", geometry=np.array([100.,50.,24.]),
+                     vector=np.array([1.,0.])) for _ in range(9)]
+        rows[4].update(State="unclear", weak_marks=True)
+        return rows
+
+    def test_isolated_landmark_miss_keeps_observed_label(self):
+        from visibility import bridge_visibility
+        rows = self.rows()
+        bridge_visibility(rows)
+        self.assertEqual(rows[4]["State"], "unclear")
+        self.assertEqual(list(readable_spans(rows)), [(0,45)])
+
+    def test_no_bridge_for_missing_mouth_cut_or_second_speaker(self):
+        import numpy as np
+        from visibility import bridge_visibility
+        for index, changes in [(4,dict(weak_marks=False)), (4,dict(cut=True)),
+                (5,dict(cut=True)), (3,dict(State="profile")), (5,dict(State="unclear",weak_marks=True)),
+                (4,dict(vector=np.array([0.,1.]))), (4,dict(geometry=np.array([135,50,24]))),
+                (3,dict(focus=[.2,.2]))]:
+            rows = self.rows()
+            rows[index].update(changes)
+            bridge_visibility(rows)
+            self.assertFalse(rows[4].get("bridge"))
+            self.assertEqual(list(readable_spans(rows)), [])
+
+
+class MouthConfirmationTests(unittest.TestCase):
+    def setUp(self):
+        import numpy as np
+        from visibility import Visibility
+        self.check = Visibility.__new__(Visibility)
+        self.check.cast = Mock()
+        self.check.cast.measure.return_value = (np.array([1.,0.]), .15)
+        self.check.pose = Mock()
+        self.check.pose.run.return_value = (np.array([[1.,0.]]), np.array([[5.]]))
+        self.check.marks = Mock()
+        self.logits = np.zeros((1,68,3))
+        self.check.marks.run.return_value = (np.zeros((1,68,2)), self.logits)
+        self.frame = np.zeros((100,100,3), np.uint8)
+        self.frame[64:67] = 185
+        self.head = np.array([.1,.1,.9,.9])
+        self.mouth = np.array([[19,.35,.55,.65,.75,.9]])
+        self.lips = np.array([[37.,65.],[63.,65.],[50.,62.],[50.,68.]])
+
+    def test_matches_real_pixels_not_an_occluder_edge(self):
+        import numpy as np
+        from visibility import mouth_agrees
+        roi = self.mouth[0,1:5]
+        self.assertTrue(mouth_agrees(self.frame, roi, self.lips))
+        for points in (self.lips+20, self.lips*np.nan, np.full((4,2),50.)):
+            self.assertFalse(mouth_agrees(self.frame, roi, points))
+        self.frame[60:70,39:61] = 0
+        self.assertFalse(mouth_agrees(self.frame, roi, self.lips))
+
+    def test_secondary_mesh_is_only_for_unresolved_frontal_views(self):
+        import numpy as np
+        self.check.confirm = Mock(return_value=True)
+        def candidate(pair=False, previous=None):
+            return self.check.candidate(self.frame, self.mouth, self.head, previous, pair)[0]
+        self.assertEqual(candidate(pair=True)['State'], 'unclear')
+        self.assertEqual(candidate(previous=np.zeros(4))['State'], 'lost')
+        self.mouth[0,5] = .2
+        self.assertEqual(candidate()['State'], 'unclear')
+        self.mouth[0,5] = .9
+        self.check.pose.run.return_value = (np.array([[0.,1.]]), np.array([[5.]]))
+        self.assertEqual(candidate()['State'], 'profile')
+        self.check.pose.run.return_value = (np.array([[1.,0.]]), np.array([[5.]]))
+        self.logits[:,:,2] = 1
+        self.assertEqual(candidate()['State'], 'front')
+        self.check.confirm.assert_not_called()
+        self.logits[:,:,2] = 0
+        self.assertEqual(candidate()['State'], 'front')
+        self.check.confirm.assert_called_once()
+        self.check.confirm.return_value = False
+        self.assertEqual(candidate()['State'], 'unclear')
+
+    @patch('face_mesh.model')
+    def test_secondary_rejects_missing_or_multiple_faces(self, model):
+        from visibility import crop_head
+        self.check.checker = Mock()
+        roi = self.mouth[0,1:5]
+        crop = crop_head(self.frame,self.head)
+        model.is_file.return_value = False
+        self.assertFalse(self.check.confirm(self.frame,self.head,crop,roi))
+        self.check.checker.detect.assert_not_called()
+        model.is_file.return_value = True
+        for faces in ([], [[],[]]):
+            self.check.checker.detect.return_value.face_landmarks = faces
+            self.assertFalse(self.check.confirm(self.frame,self.head,crop,roi))

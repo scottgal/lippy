@@ -9,7 +9,7 @@ public record VoiceSpan(int Start, int End, string Text, int Voice)
         int start = 0;
         for (int frame = 0; frame <= frames; frame++)
         {
-            var cue = frame == frames ? [] : reading.Cue((frame + .5) / 25);
+            var cue = frame == frames ? [] : reading.Cue(PlaybackClock.Midpoint(frame));
             if (ReferenceEquals(previous.FirstOrDefault(), cue.FirstOrDefault())) continue;
             // Split at hidden words so the voice cannot join fragments into a new phrase.
             for (int i = 0; i < previous.Length;)
@@ -19,7 +19,8 @@ public record VoiceSpan(int Start, int End, string Text, int Voice)
                 while (i < previous.Length && previous[i].Votes >= 2) i++;
                 int from = first == 0 ? start : Math.Max(start, previous[first].Frame - 2);
                 int to = i == previous.Length ? frame : Math.Min(frame, previous[i].Frame - 2);
-                var text = VisualReview.Join(previous[first..i]).Trim();
+                // Speech cannot distinguish a bracketed suggestion from a quotation.
+                var text = string.Join(" ", previous[first..i].Select(w => w.Word)).Trim();
                 if (to > from && text.Length > 0)
                     yield return new(offset + from, offset + to, text, previous[first].Speaker % 8);
             }

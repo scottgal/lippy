@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <EmbeddedResource Include="../workers/video_clock.py" LogicalName="payload.workers/video_clock.py" />
   </ItemGroup>
 
 <ItemGroup>

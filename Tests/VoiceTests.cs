@@ -3,13 +3,13 @@ using ReadMyLips;
 public class VoiceTests
 {
     [Fact]
-    public void SpeechUsesSelectedWordsAndLeavesHiddenGuessesSilent()
+    public void SpeechUsesVisualWordsAndLeavesHiddenGuessesSilent()
     {
         PlayerReading reading = new([
             new("in", 5, ["in", "on"], 2, 1, Speaker: 3),
-            new("invented", 13, ["invented"], 1, null, Speaker: 3),
+            new("invented", 13, ["invented", "suggested"], 1, 1, Speaker: 3),
             new("Friday", 21, ["Friday"], 3, null, Speaker: 3)], []);
-        Assert.Equal([new VoiceSpan(300,311,"on",3), new VoiceSpan(319,330,"Friday",3)],
+        Assert.Equal([new VoiceSpan(300,311,"in",3), new VoiceSpan(319,330,"Friday",3)],
             VoiceSpan.Plan(reading, 300, 30).ToArray());
     }
 

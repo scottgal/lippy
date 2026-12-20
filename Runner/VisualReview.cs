@@ -35,7 +35,7 @@ public static class VisualReview
     // Frame peaks are approximate. Keep a phrase together and clear long silences.
     public static LipWord[] Cue(LipWord[] words, double seconds)
     {
-        double frame = seconds * 25;
+        int frame = PlaybackClock.Frame(seconds);
         for (int first = 0; first < words.Length;)
         {
             int end = first + 1;

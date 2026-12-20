@@ -20,14 +20,24 @@ internal static class MacSetup
         Environment.SetEnvironmentVariable("PATH", Path.Combine(Root, "bin") + ":/usr/bin:/bin:/usr/sbin:/sbin");
         Environment.SetEnvironmentVariable("PYTHONNOUSERSITE", "1");
         string marker = Path.Combine(Root, ".ready");
-        string[] required = ["bin/ffmpeg", "bin/ffprobe", ".venv/bin/python", "workers/visual_review.py",
-            "models/profile/head.onnx", "models/profile/pose.onnx", "models/profile/marks.onnx", "models/profile/face.onnx", "workers/visual_cast.py", "workers/visibility.py", "workers/context_review.py",
-            "workers/export_mesh.py", "workers/revoice.py", "models/voice/model.onnx", "models/voice/voices.bin", "models/voice/tokens.txt",
-            "models/visual/lipread_ctc.int8.onnx", "models/face_landmarker.task", ".runtime/VLC.app/Contents/MacOS/lib/libvlc.dylib"];
+        string[] required = ["bin/ffmpeg", "bin/ffprobe", ".venv/bin/python",
+            "models/profile/head.onnx", "models/profile/pose.onnx", "models/profile/marks.onnx", "models/profile/face.onnx",
+            "models/voice/model.onnx", "models/voice/voices.bin", "models/voice/tokens.txt",
+            "models/visual/lipread_ctc.int8.onnx", "models/visual/tokens.json", "models/visual/mean.npy",
+            "models/visual/blaze.tflite", "models/face_landmarker.task", ".runtime/VLC.app/Contents/MacOS/lib/libvlc.dylib"];
         if (File.Exists(marker) && required.All(name => File.Exists(Path.Combine(Root, name))))
         {
-            desktop.MainWindow = new Studio(video);
-            return;
+            try
+            {
+                using var gate = File.Open(Path.Combine(Root, ".installing"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+                WorkerPayload.Refresh(Root, typeof(MacSetup).Assembly);
+                desktop.MainWindow = new Studio(video);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine(ex);
+            }
         }
 
         var status = new TextBlock { Text = "Allow about 2 GB of free space. Internet is needed once.",
@@ -49,7 +59,7 @@ internal static class MacSetup
                     new TextBlock { Text = "Set up lippy", FontSize = 26, FontWeight = FontWeight.Bold },
                     new TextBlock { Text = "The Auto-AVSR model is for non-commercial research only. Review its terms before installing.",
                         TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = "Download Python, video tools, local voices and lip reading models to this Mac. Recordings stay on this Mac. If installed, local Ollama uses Gemma 4 E2B to check wording.",
+                    new TextBlock { Text = "Download Python, video tools, local voices and lip reading models to this Mac. Recordings stay on this Mac. Normal playback uses visual evidence only.",
                         TextWrapping = TextWrapping.Wrap },
                     status, progress,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { install, terms } }
@@ -96,7 +106,11 @@ internal static class MacSetup
         Directory.CreateDirectory(Path.Combine(Root, "workers"));
         using var gate = File.Open(Path.Combine(Root, ".installing"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
         var assembly = typeof(MacSetup).Assembly;
-        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("payload.", StringComparison.Ordinal)))
+        File.Delete(Path.Combine(Root, ".ready"));
+        WorkerPayload.Refresh(Root, assembly);
+        foreach (var name in assembly.GetManifestResourceNames().Where(n =>
+                     n.StartsWith("payload.", StringComparison.Ordinal) &&
+                     !n.StartsWith("payload.workers/", StringComparison.Ordinal)))
         {
             using var input = assembly.GetManifestResourceStream(name)!;
             using var output = File.Create(Path.Combine(Root, name["payload.".Length..]));

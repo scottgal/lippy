@@ -26,7 +26,7 @@ The player works locally. It uses mouth movements alone, even if your file has s
 
 Open this guide with ? or F1. Done or Escape returns to your clip. Playback stays paused.
 
-Lippy assigns synthetic voices automatically. Mute silences them. A voice can switch after a cut, and simultaneous speech may be skipped. The voices read bracketed guesses and leave hidden words silent.
+Lippy assigns synthetic voices automatically. Mute silences them. A voice can switch after a cut, and simultaneous speech may be skipped. The voices use the original visual reading and skip hidden words, even with Show guesses enabled.
 
 ## Read the colours
 
@@ -46,17 +46,13 @@ Choose Show guesses to see the original suggestions in amber. Hide guesses puts 
 
 In this example the speaker’s reference caption includes “send it down to Florida”. The reader missed “Florida” and repeated “for”. Revealing a guess gives you more to inspect, without making it more reliable.
 
-### Why is a word in brackets?
-
-An amber word like [on] is a context guess. When local Ollama has Gemma 4 E2B, lippy asks which of the visual alternatives fits the sentence. Choose Show guesses to compare [in / on]. The first word is the original reading. Brackets never mean the speaker’s words have been verified.
-
 ### Lip detail
 
 Choose ••• and then Lip detail. The small window follows the mouth during playback. Pause or drag the timeline to inspect a frame. Choose Lip detail to hide or show the window. Hiding it keeps the same visibility checks.
 
 ![Magnified mouth with a front view label](mouth.png)
 
-Side view means you can inspect the lips but lippy will leave the subtitles blank. It also pauses readings when the mouth is too small, covered or hard to track. Subtitles can resume after a steady, clearer view. A front view alone cannot confirm the words.
+Side view means you can inspect the lips but lippy will leave the subtitles blank. It also pauses readings when the mouth is too small, covered or hard to track. Still image means the mouth looks frozen. Subtitles and voices pause until there is enough movement to try again. A front view alone cannot confirm the words.
 
 ## Choose a face
 
@@ -107,6 +103,8 @@ After Prepare clip, choose Read lips for a single reading. Select Source, Degrad
 Compare silent crops shows disagreements. Select a disputed word to inspect nearby frames. Read bicubic mouth crops tests another way of resizing the mouth.
 
 ### Optional review in the source build
+
+In lab mode, Show guesses can display [in / on]. The first word is the visual reading and the second is a language model suggestion. Normal playback skips language review.
 
 Review silent crops with Gemma needs the local model and Ollama. It considers the mouth images and the listed visual alternatives. It can still choose the wrong word.
 

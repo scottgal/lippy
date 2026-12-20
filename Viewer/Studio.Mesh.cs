@@ -161,7 +161,7 @@ public partial class Studio
     {
         var index = (int)(seconds / Chunk);
         if (ShowMesh && meshes.TryGetValue(index, out var task) && task.IsCompletedSuccessfully)
-            overlay.Show(task.Result, (int)((seconds - index * Chunk) * 25));
+            overlay.Show(task.Result, PlaybackClock.Frame(seconds - index * Chunk));
         else overlay.Show(null, 0);
     }
 

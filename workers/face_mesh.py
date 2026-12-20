@@ -6,6 +6,7 @@ import sys
 import cv2
 import mediapipe as mp
 import numpy as np
+from video_clock import FPS, FRAME_MS
 
 vision = mp.tasks.vision
 model = Path(__file__).resolve().parents[1]/'models/face_landmarker.task'
@@ -29,6 +30,12 @@ def locate(detector,frame,time):
     h,w = frame.shape[:2]
     image = mp.Image(image_format=mp.ImageFormat.SRGB,data=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
     return [np.array([(p.x*w,p.y*h) for p in face]) for face in detector.detect_for_video(image,time).face_landmarks]
+
+
+def alignment_points(face):
+    """Map MediaPipe pixels to the reader's two eye centres, nose and mouth centre."""
+    return np.array([face[[33, 133]].mean(0), face[[263, 362]].mean(0),
+                     face[2], face[[61, 291, 13, 14]].mean(0)])
 
 
 def tracker():
@@ -65,7 +72,7 @@ def render(source, start, duration, sink=None):
     w,h = max(2,round(w*scale/2)*2),max(2,round(h*scale/2)*2)
     raw = ['-f','rawvideo','-pix_fmt','bgr24']
     decode = ['ffmpeg','-v','error','-ss',start,'-i',source,'-t',duration,'-map','0:v:0','-an',
-              '-vf',f'fps=25,scale={w}:{h}',*raw,'pipe:1']
+              '-vf',f'fps={FPS},scale={w}:{h}',*raw,'pipe:1']
     frames = []
     count = 0
     with ExitStack() as stack:
@@ -77,7 +84,7 @@ def render(source, start, duration, sink=None):
                     if not count:
                         first = analyse(frame,detectors,0,False)
                         tiled = w>1.35*h and (not first or max(np.ptp(p[:,0]) for p in first)<.2*w)
-                    faces = analyse(frame,detectors,40*count+1,tiled)
+                    faces = analyse(frame,detectors,FRAME_MS*count+1,tiled)
                     count += 1
                     if sink is not None:
                         sink(frame, faces)

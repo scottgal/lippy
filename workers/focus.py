@@ -1,6 +1,7 @@
 """Read a fixed region of silent 25 fps video. Split at gaps and implausible jumps."""
 import numpy as np
-from face_mesh import tracker, locate
+from video_clock import FRAME_MS
+from face_mesh import alignment_points, tracker, locate
 from lipread import aligned, frames
 
 
@@ -13,7 +14,7 @@ def observations(path, x, y):
             size = int(.44*min(w,h))
             left = int(np.clip(w*x-size/2,0,w-size))
             top = int(np.clip(h*y-size/2,0,h-size))
-            faces = locate(detector,frame[top:top+size,left:left+size],i*40)
+            faces = locate(detector,frame[top:top+size,left:left+size],i*FRAME_MS)
             if len(faces) != 1:
                 yield None
                 continue
@@ -22,8 +23,7 @@ def observations(path, x, y):
             if width < 12 or np.linalg.norm(face[1]-[w*x,h*y]) > .32*size:
                 yield None
                 continue
-            points = np.array([face[[33,133]].mean(0),face[[263,362]].mean(0),
-                               face[2],face[[61,291,13,14]].mean(0)])
+            points = alignment_points(face)
             yield points, np.linalg.norm(face[13]-face[14])/width
 
 

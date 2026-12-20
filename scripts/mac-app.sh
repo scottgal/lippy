@@ -2,10 +2,11 @@
 # Local Finder entry point. The Python environment, VLC, weights and clips stay in the checkout.
 set -eu
 cd "$(dirname "$0")/.."
+version=$(dotnet msbuild Viewer/Viewer.csproj -nologo -getProperty:Version)
 app="$PWD/lippy.app/Contents"
 mkdir -p "$app/MacOS"
 dotnet publish Viewer/Viewer.csproj -c Release --no-self-contained -p:NuGetAudit=false -o "$app/MacOS/app" "$@"
-cat > "$app/Info.plist" <<'PLIST'
+cat > "$app/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -13,7 +14,7 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>lippy</string>
 <key>CFBundleIdentifier</key><string>local.lippy.viewer</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>lippy</string>
 <key>NSHighResolutionCapable</key><true/>

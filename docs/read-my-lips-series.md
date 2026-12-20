@@ -1,8 +1,8 @@
-# Read My Lips
+# Getting Lippy
 
 *Five experiments in how much of a conversation survives when you take the sound away.*
 
-Working outline for Mostlylucid. Lippy is the research fixture. Each piece should give a developer a question they can take to a different system, one experiment they can reproduce, and a reason to doubt the most impressive result.
+Working outline for Mostlylucid. Continue the series on decomposing seemingly frontier capabilities into small, testable local jobs. Lippy is the research fixture. Each piece should give a developer a question they can take to a different system, one experiment they can reproduce, and a reason to doubt the most impressive result.
 
 ## The thread through all five pieces
 
@@ -12,7 +12,7 @@ Use the [viral edit](https://x.com/gaudali/status/2133963730170118227/video/1) t
 
 The reader should be able to follow three things through the series. What did we observe? What did we infer? What would persuade us we were wrong?
 
-## 1. Read My Lips — What can you see through a car window?
+## 1. Breaking It Down
 
 *I took the sound off a lip-reading video. Then I took the lip-reading off it. Once the captions, the enlarged inset and the suggested conversation were gone, what could I actually see?*
 
@@ -28,6 +28,8 @@ The reader should be able to follow three things through the series. What did we
 **Evidence.** [Profile and occlusion pilot](profile-trial.md), [visibility checks](../workers/visibility.py), [repeatable mask controls](../scripts/check_visibility.py).
 
 ## 2. Enhance! — How many pixels does a word need?
+
+**Start with the [experiment notebook](part-2-experiments.md).** We did get the P back at 32 pixels across the aligned patch, but only with mesh alignment. At eight pixels Florida becomes “the world of Christ”. The cartoon tests fail earlier, at face detection.
 
 *The face looks sharper. I can see the outline of the lips. So why did the transcription get worse?*
 

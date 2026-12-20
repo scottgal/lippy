@@ -1,7 +1,8 @@
 """Two visible faces, one on each side. Never use audio to choose a mouth."""
 from contextlib import ExitStack
 import numpy as np
-from face_mesh import tracker, locate
+from video_clock import FRAME_MS
+from face_mesh import alignment_points, tracker, locate
 from lipread import frames
 
 
@@ -18,7 +19,7 @@ def observe(path):
             sides = []
             for n,detector in enumerate(pair):
                 left = 0 if n==0 else int(w*.50)
-                faces = locate(detector,frame[:int(h*.8),left:left+int(w*.5)],i*40)
+                faces = locate(detector,frame[:int(h*.8),left:left+int(w*.5)],i*FRAME_MS)
                 if len(faces)!=1:
                     sides.append(None)
                     continue
@@ -28,8 +29,7 @@ def observe(path):
                 if mouth<14 or abs(face[1,0]-w*(.25+.5*n)) > w*.22:
                     sides.append(None)
                     continue
-                eyes = [face[[33,133]].mean(0),face[[263,362]].mean(0)]
-                points = np.array([*eyes,face[2],face[[61,291,13,14]].mean(0)])
+                points = alignment_points(face)
                 sides.append((points,np.linalg.norm(face[13]-face[14])/mouth))
             samples.append(sides)
     return samples
