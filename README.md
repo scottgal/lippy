@@ -8,11 +8,11 @@ For a wide shot, pause and click a face to restrict reading to a fixed area. Cho
 
 ## Download for Mac · Apple Silicon
 
-[Download lippy 0.1.0 for Apple Silicon](https://github.com/scottgal/lippy/releases/download/v0.1.0/lippy-0.1.0-macos-arm64.dmg) · [Release notes](https://github.com/scottgal/lippy/releases/tag/v0.1.0)
+[Download lippy 0.1.1 for Apple Silicon](https://github.com/scottgal/lippy/releases/download/v0.1.1/lippy-0.1.1-macos-arm64.dmg) · [Release notes](https://github.com/scottgal/lippy/releases/tag/v0.1.1)
 
-Open the disk image and drag **lippy** into **Applications**. This first build is ad hoc signed and unnotarized. macOS may block it. Check the SHA-256 against the release notes before opening it.
+Open the disk image and drag **lippy** into **Applications**. This build is ad hoc signed and unnotarized. macOS may block it. Check the SHA-256 against the release notes before opening it.
 
-On first launch, review the [model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) and choose **Install tools** for non-commercial research. Allow 2 GB of free space. Setup downloads Python via uv, pinned Python packages, FFmpeg and FFprobe, VLC, MediaPipe models and Auto-AVSR weights. It checks downloads and sets up a private environment under `~/Library/Application Support/lippy/0.1.0`. Your recordings stay local. You can work offline after setup.
+Upgrading from 0.1.0 runs setup again in a separate version folder. On first launch, review the [model terms](https://huggingface.co/eschmechel/auto-avsr-lrs3-vsr-int8-onnx) and choose **Install tools** for non-commercial research. Allow 2 GB of free space. Setup downloads Python via uv, pinned Python packages, FFmpeg and FFprobe, VLC, MediaPipe models and Auto-AVSR weights. It checks downloads and sets up a private environment under `~/Library/Application Support/lippy/0.1.1`. Your recordings stay local. You can work offline after setup.
 
 Choose **Open video → Play**. Bring a local clip with one well-lit face. The release includes silent playback, visual trials, face mesh and the offline guide. Sample collections, separate audio experiments and Gemma review are available in the source checkout. If setup fails, use **Retry**. The setup log is in the version folder above.
 
@@ -50,7 +50,7 @@ Install the visual model below, then choose **Samples → Open sample → Play**
 
 Green words agree across three vertical crop positions and every emitted token in the centre crop scores at least 0.85 at its peak. Amber words have weaker evidence. When neither alternative crop supports the centre word, the player shows an amber ellipsis. **Show guesses** reveals those words. Colours indicate relative evidence, not a probability of being correct. Never use this as a verified quotation. The player runs without an LLM. The optional constrained Gemma review remains in Experiments.
 
-## GIFs and player performance (development build)
+## GIFs and player performance
 
 Drop one video or animated GIF onto the player, or choose **Open video**. A GIF becomes a temporary silent, seekable H.264 clip for one cycle at 25 fps. Import accepts animations from 0.1 to 120 seconds, up to 128 MiB, with sides from 2 to 4096 pixels. To limit decoding work, canvas pixels times the larger of input and output frame counts must stay within 1.5 billion. The trial journal keeps the source GIF path.
 
