@@ -1,5 +1,12 @@
 # lippy
 
+> [!WARNING]
+> **This is a research tool, not a product.**
+>
+> I make no guarantees it'll work on your machine, get a single word right or refrain from eating your dog.
+>
+> Lippy can put words into people's mouths and then read them back in a very convincing voice. Please don't use its output as evidence of what anybody said.
+
 A local Avalonia player for silent lip reading. Open a video and click **Revoice**. Playback starts automatically with synthetic voices. **Play** alone keeps the video silent. No audio is extracted unless you explicitly enable a separate comparison. The optional comparison never supplies audio or Whisper text to the visual reader or its reviewer.
 
 Open the [illustrated user guide](Viewer/Guide/Manual.md) or press **?** or **F1** inside the app. The guide and all 14 screenshots are embedded in the viewer and work offline. **Done** or **Escape** returns to the same clip.
